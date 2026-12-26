@@ -1,0 +1,78 @@
+name: Rust binding
+
+on:
+  push:
+    paths:
+      - ".github/workflows/rust.yml"
+      - "Cargo.toml"
+      - "bindings/rust/**"
+      - "bindings/go/bridge.cpp"
+      - "bindings/go/bridge.h"
+      - "bindings/go/embedded_data.hpp"
+      - "bindings/go/target_profile.hpp"
+      - "include/**"
+      - "src/cpp/beider_morse_impl.cpp"
+      - "bindings/r/NAMESPACE"
+  pull_request:
+    paths:
+      - ".github/workflows/rust.yml"
+      - "Cargo.toml"
+      - "bindings/rust/**"
+      - "bindings/go/bridge.cpp"
+      - "bindings/go/bridge.h"
+      - "bindings/go/embedded_data.hpp"
+      - "bindings/go/target_profile.hpp"
+      - "include/**"
+      - "src/cpp/beider_morse_impl.cpp"
+      - "bindings/r/NAMESPACE"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Rust ${{ matrix.toolchain }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            toolchain: stable
+          - os: ubuntu-latest
+            toolchain: 1.74.0
+          - os: macos-14
+            toolchain: stable
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust toolchain
+        shell: bash
+        run: |
+          rustup toolchain install "${{ matrix.toolchain }}" --profile minimal
+          rustup default "${{ matrix.toolchain }}"
+      - name: Test automatic dispatch
+        run: cargo test --workspace --locked -- --test-threads=1
+      - name: Test forced generic dispatch
+        env:
+          STRIDE_ALIGN_RUST_BACKEND: generic
+        run: cargo test --workspace --locked --test backend_generic -- --test-threads=1
+      - name: Audit R surface parity
+        run: python3 bindings/rust/check-r-api-parity.py
+
+  quality-and-package:
+    name: Lint and audit source crate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install stable Rust with lint tools
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          rustup default stable
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Build, inspect, and test exact source crate
+        run: bindings/rust/build-package.sh

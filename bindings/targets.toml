@@ -1,0 +1,44 @@
+schema_version = 1
+
+# This is the authoritative inventory of public interfaces. Documentation
+# tests derive homepage and API selector coverage from these keys.
+
+[targets.python]
+label = "Python"
+kind = "language"
+guide = "README.md"
+
+[targets.r]
+label = "R"
+kind = "language"
+guide = "bindings/r/README.md"
+
+[targets.ruby]
+label = "Ruby"
+kind = "language"
+guide = "bindings/ruby/README.md"
+
+[targets.go]
+label = "Go"
+kind = "language"
+guide = "bindings/go/README.md"
+
+[targets.rust]
+label = "Rust"
+kind = "language"
+guide = "bindings/rust/README.md"
+
+[targets.duckdb]
+label = "DuckDB"
+kind = "database"
+guide = "bindings/duckdb/README.md"
+
+[targets.postgres]
+label = "PostgreSQL"
+kind = "database"
+guide = "bindings/postgres/README.md"
+
+[targets.memgraph]
+label = "Memgraph"
+kind = "database"
+guide = "bindings/memgraph/README.md"

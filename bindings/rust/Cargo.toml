@@ -1,0 +1,37 @@
+[package]
+name = "stride-align"
+version = "0.6.1"
+edition = "2021"
+rust-version = "1.74"
+authors = ["Bitaskáld <root@bitaskald.li>"]
+description = "SIMD-accelerated Unicode string matching and sequence alignment"
+license = "Apache-2.0"
+repository = "https://github.com/bitaskald/stride-align"
+homepage = "https://stride-align.com"
+documentation = "https://docs.rs/stride-align"
+readme = "README.md"
+keywords = ["string", "similarity", "alignment", "levenshtein", "simd"]
+categories = ["algorithms", "science", "text-processing"]
+exclude = [
+  ".agents/**",
+  ".claude/**",
+  ".codex/**",
+  "target/**",
+  "*.log",
+  "**/*.o",
+  "**/*.so",
+  "**/*.dylib",
+  "**/*.dll",
+]
+
+[lib]
+name = "stride_align"
+
+[dependencies]
+libloading = "0.8"
+
+[build-dependencies]
+cc = "1"
+
+[package.metadata.docs.rs]
+targets = ["x86_64-unknown-linux-gnu"]

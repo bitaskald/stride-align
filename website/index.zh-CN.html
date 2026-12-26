@@ -1,0 +1,1408 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>stride-align — 面向 Python、R、Ruby、Go、Rust、DuckDB、PostgreSQL 与 Memgraph 的统一码字符串分析</title>
+  <meta name="description" content="面向 Python、R、Ruby、Go、Rust、DuckDB、PostgreSQL 与 Memgraph、由单指令多数据技术加速的统一码字符串匹配与序列比对，附有可复现的基准测试和可运行示例。">
+  <meta name="theme-color" content="#21493a">
+  <meta property="og:title" content="stride-align — 统一码字符串分析">
+  <meta property="og:description" content="面向 Python、R、Ruby、Go、Rust、DuckDB、PostgreSQL 与 Memgraph 的字符串匹配与序列比对，由原生单指令多数据内核提供支持。">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/png" href="goblin.png">
+  <link rel="apple-touch-icon" href="goblin.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="home.css">
+</head>
+<body class="scientific-home">
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="research-header">
+    <a class="research-brand" href="index.zh-CN.html" aria-label="stride-align 中文首页">
+      <span class="research-mark" aria-hidden="true"><img src="goblin.png" alt=""></span>
+      <span class="research-brand-copy">
+        <strong>stride-align</strong>
+        <small>字符串匹配与序列比对</small>
+      </span>
+    </a>
+    <nav class="research-nav" aria-label="主导航">
+      <a href="#scope">范围</a>
+      <a href="#results">测量结果</a>
+      <a href="#getting-started">快速上手</a>
+      <a href="docs/api/index.zh-CN.html">编程接口</a>
+    </nav>
+    <div class="research-actions">
+      <a href="index.html" hreflang="en" lang="en">English</a>
+      <a href="https://github.com/bitaskald/stride-align" rel="noopener">源代码 ↗</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="research-intro" id="scope">
+      <div class="research-intro-copy">
+        <p class="research-label">版本 0.6.0 · Apache-2.0</p>
+        <h1>统一码（Unicode）字符串比较与序列比对。</h1>
+        <p class="research-lede">stride-align 以一套原生 C++ 实现提供编辑距离、相似度、生物序列比对、语音编码与时间序列比对。Python、R、Ruby、Go、Rust、DuckDB、PostgreSQL 和 Memgraph 使用相同的底层评分定义。</p>
+        <div class="research-actions-row">
+          <a class="research-button" href="#getting-started">太长不看——直接开始 ↓</a>
+          <a class="research-text-link" href="#results">查看测量结果 ↓</a>
+          <a class="research-text-link" href="docs/api/index.zh-CN.html">浏览编程接口 ↗</a>
+        </div>
+      </div>
+
+      <aside class="project-record" aria-labelledby="project-record-title">
+        <h2 id="project-record-title">项目概览</h2>
+        <dl>
+          <div><dt>接口</dt><dd>Python、R、Ruby、Go、Rust、DuckDB、PostgreSQL、Memgraph</dd></div>
+          <div><dt>文本模型</dt><dd>统一码，包括中日韩文字与表情符号</dd></div>
+          <div><dt>执行形式</dt><dd>标量、批量、全配对、阈值、前 k 项</dd></div>
+          <div><dt>体系结构</dt><dd>x86、Arm、LoongArch、POWER</dd></div>
+          <div><dt>源代码</dt><dd><a href="https://github.com/bitaskald/stride-align" rel="noopener">GitHub 仓库 ↗</a></dd></div>
+        </dl>
+      </aside>
+
+      <div class="capability-table" aria-label="算法系列">
+        <article>
+          <span>01</span>
+          <h2>编辑距离与相似度</h2>
+          <p>Levenshtein、OSA、无限制 Damerau–Levenshtein、Indel、Hamming、Jaro、Jaro–Winkler、LCS、n-gram 与 Ratcliff–Obershelp。</p>
+        </article>
+        <article>
+          <span>02</span>
+          <h2>序列比对</h2>
+          <p>Smith–Waterman 与 Needleman–Wunsch，支持线性或仿射空位、仅评分路径、回溯、CIGAR 输出及替换矩阵。</p>
+        </article>
+        <article>
+          <span>03</span>
+          <h2>筛选与矩阵</h2>
+          <p>一对多评分、全配对距离矩阵（cdist）、阈值、有限的前 k 项筛选、内置生物矩阵与自定义矩阵。</p>
+        </article>
+        <article>
+          <span>04</span>
+          <h2>其他分析</h2>
+          <p>语音编码器、Monge–Elkan、键盘感知评分，以及用于数值序列的动态时间规整。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="research-results" id="results">
+      <div class="research-section-heading">
+        <div>
+          <p class="research-label">选定测量结果</p>
+          <h2>性能结论均附基线与工作负载。</h2>
+        </div>
+        <p>比值为基线中位运行时间除以 stride-align 中位运行时间；大于 1.0 表示 stride-align 更快。这些数据来自固定主机上的测量，并非普遍常数。</p>
+      </div>
+
+      <div class="measurement-table-wrap">
+        <table class="measurement-table">
+          <thead>
+            <tr>
+              <th scope="col">工作负载</th>
+              <th scope="col">主机 / 后端</th>
+              <th scope="col">基线</th>
+              <th scope="col">几何平均</th>
+              <th scope="col">覆盖情况</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">全部序列比对项目</th>
+              <td>Intel Xeon 6975P-C / AVX-512</td>
+              <td>Parasail 1.3.4</td>
+              <td class="measurement-value">1.682×</td>
+              <td>79 / 80 项胜出</td>
+            </tr>
+            <tr>
+              <th scope="row">路径与 CIGAR 输出</th>
+              <td>Intel Xeon 6975P-C / AVX-512</td>
+              <td>Parasail 1.3.4</td>
+              <td class="measurement-value">1.883×</td>
+              <td>32 / 32 项胜出</td>
+            </tr>
+            <tr>
+              <th scope="row">中文序列比对输入</th>
+              <td>Intel Xeon 6975P-C / AVX-512</td>
+              <td>Parasail 1.3.4</td>
+              <td class="measurement-value">1.548×</td>
+              <td>39 / 40 项胜出</td>
+            </tr>
+            <tr>
+              <th scope="row">Levenshtein，1 × 1,000 个 KJV 目标</th>
+              <td>Intel Xeon 6975P-C / AVX-512</td>
+              <td>RapidFuzz</td>
+              <td class="measurement-value">3.749×</td>
+              <td>14 / 14 项胜出</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="measurement-notes">
+        <p><strong>序列比对测试规程。</strong>GCC 16.1；预热三次后计时 15 次；使用英文与中文输入、线性与仿射空位、16 位与 32 位评分，以及 1:1 和 1:many 两种形状。AVX-512 唯一落后的一项仍计入汇总。</p>
+        <p><strong>数据文件。</strong><a href="benchmarks/intel-avx512-parasail-2026-07-18.csv">序列比对 CSV</a> · <a href="benchmarks/intel-levenshtein-2026-07-17.csv">Levenshtein CSV</a> · <a href="BENCHMARK.html">完整方法与结果</a></p>
+      </div>
+    </section>
+
+    <section class="walkthrough-intro" id="getting-started" aria-labelledby="getting-started-title">
+      <p class="research-label">快速上手</p>
+      <h2 id="getting-started-title">先安装并验证，再从一对字符串扩展到整个语料库。</h2>
+      <p>每一步都有语言选择器，而且彼此同步。无论读到哪里，只需选择一次接口，整套演练就会随之切换。</p>
+    </section>
+
+    <div class="workflow-steps">
+    <section class="workflow-step" id="install">
+      <div class="workflow-step-heading">
+        <p class="step-number" aria-label="步骤 1"></p>
+        <h2>安装所选接口。</h2>
+        <p>八个接口都公开原生 stride-align 算法。数据库扩展需要按服务器版本、平台和单指令多数据（SIMD）级别选择或构建。</p>
+      </div>
+      <div class="workflow-stage">
+        <div class="example-language-control">
+          <label for="install-language">接口</label>
+          <div class="example-language-picker"><select id="install-language" data-language-select><option value="python">Python</option><option value="r">R</option><option value="ruby">Ruby</option><option value="go">Go</option><option value="rust">Rust</option><option value="duckdb">DuckDB</option><option value="postgres">PostgreSQL</option><option value="memgraph">Memgraph</option></select></div>
+        </div>
+        <article class="language-panel" data-language-panel="python">
+          <header><span>Python</span><a href="README.zh-CN.html#_1">安装指南 ↗</a></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="install-python-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="install-python-code">python3 -m pip install stride-align</code></pre>
+          </div>
+          <a class="duckdb-download-link" href="https://distribution.goblinreactor.com/stride-align/python/" rel="noopener"><span>下载 POWER8 与龙架构 Python wheel</span><b>→</b></a>
+          <p><strong>体系结构专用软件包。</strong>项目自托管 CPython 3.12–3.14 的 POWER8 与龙架构 wheel。由于 PyPI 不索引 <code>linux_loongarch64</code> wheel，龙架构用户应先<a href="README.zh-CN.html#loongarch">判断系统属于老世界还是新世界，再从下载页安装对应的 v0.6.0 wheel</a>。其他平台可直接使用上面的命令。</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="r" hidden>
+          <header><span>R</span><a href="https://distribution.goblinreactor.com/stride-align/R/" rel="noopener">软件包仓库 ↗</a></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="install-r-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="install-r-code">R -q -e 'install.packages(
+  "stridealign",
+  repos="https://distribution.goblinreactor.com/stride-align/R",
+  type="source"
+)'</code></pre>
+          </div>
+          <p>托管的源码包是可移植的安装方式。仓库也会标明二进制包适用的更具体环境。</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="ruby" hidden>
+          <header><span>Ruby 2.6+ 与 C++20</span><a href="bindings/ruby/">Ruby gem 指南（英文）↗</a></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="install-ruby-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="install-ruby-code">gem install stride-align -v 0.6.0
+ruby -rstride_align -e 'puts StrideAlign.stride_backend'</code></pre>
+          </div>
+          <p>RubyGems 安装源码 gem，然后编译可移植的 CPU 检测器和宿主编译器支持的 SIMD 扩展。运行时不依赖 Python 或 R。</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="go" hidden>
+          <header><span>Go 1.22+ 与 cgo</span><a href="bindings/go/">Go 软件包指南（英文）↗</a></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="install-go-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="install-go-code">mkdir stride-align-demo &amp;&amp; cd stride-align-demo
+go mod init example.com/stride-align-demo
+go get github.com/bitaskald/stride-align/bindings/go@main</code></pre>
+          </div>
+          <p>常规 Go 软件包通过 cgo 从源代码编译共享的 C++23 核心。可移植构建无需标签；应用程序还可选择 native、AVX2、AVX-512、POWER8 或三种龙架构配置。</p>
+          <a class="duckdb-download-link" href="https://distribution.goblinreactor.com/stride-align/go/index.zh-CN.html" rel="noopener"><span>没有 C++23 编译器？使用预编译后端</span><b>→</b></a>
+        </article>
+
+        <article class="language-panel" data-language-panel="rust" hidden>
+          <header><span>Rust 1.74+ 与 C++20</span><a href="bindings/rust/">Rust crate 指南（英文）↗</a></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="install-rust-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="install-rust-code">cargo add stride-align@0.6.1
+cargo run</code></pre>
+          </div>
+          <p>源码 crate 会编译并嵌入彼此独立的可移植原生库与 SIMD 原生库。首次使用时只先运行可移植检测器，然后 Rust 动态载入处理器兼容的后端；运行时不依赖 Python 或 R。</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="duckdb" hidden>
+          <header><span>由 Python 编排的 DuckDB SQL</span><a href="https://distribution.goblinreactor.com/stride-align/duckdb/index.zh-CN.html" rel="noopener">扩展软件包 ↗</a></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="install-duckdb-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="install-duckdb-code">python3 -m pip install duckdb==1.5.5
+
+# 下载与 DuckDB 1.5.5、平台和 CPU 软件包匹配的扩展，然后设置：
+export STRIDE_ALIGN_DUCKDB_EXTENSION=/absolute/path/to/stride_align.0.6.0.duckdb_extension</code></pre>
+          </div>
+          <a class="duckdb-download-link" href="https://distribution.goblinreactor.com/stride-align/duckdb/index.zh-CN.html" rel="noopener"><span>下载 DuckDB 扩展软件包</span><b>→</b></a>
+          <p>DuckDB 扩展与 DuckDB ABI 绑定。请从软件包索引选择 generic、AVX2、AVX-512 或 NEON，不要加载本机不支持的指令集。</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="postgres" hidden>
+          <header><span>由 Python 编排的 PostgreSQL 16–18</span><a href="bindings/postgres/">PGXS 构建指南（英文）↗</a></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="install-postgres-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="install-postgres-code">python3 -m pip install "psycopg[binary]&gt;=3.2"
+
+make -C bindings/postgres \
+  PG_CONFIG="$(command -v pg_config)" \
+  STRIDE_ALIGN_POSTGRES_SIMD=native
+sudo make -C bindings/postgres \
+  PG_CONFIG="$(command -v pg_config)" install
+
+psql "$STRIDE_ALIGN_POSTGRES_DSN" \
+  -c 'CREATE EXTENSION stride_align'</code></pre>
+          </div>
+          <p>PGXS 扩展支持 PostgreSQL 16、17 与 18。每个服务器主版本都要分别构建，并选择该服务器机器支持的 SIMD 配置。</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="memgraph" hidden>
+          <header><span>由 Python 编排的 Memgraph</span><a href="https://distribution.goblinreactor.com/stride-align/memgraph/index.zh-CN.html" rel="noopener">查询模块软件包 ↗</a></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="install-memgraph-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="install-memgraph-code">python3 -m pip install "gqlalchemy&gt;=1.9"
+
+# Download the module matching Memgraph 3.10.1,
+# the server platform, and its CPU profile, then install it as:
+sudo install -m 0755 stride_align-0.6.0.so \
+  /usr/lib/memgraph/query_modules/stride_align.so
+
+export STRIDE_ALIGN_MEMGRAPH_HOST=127.0.0.1
+export STRIDE_ALIGN_MEMGRAPH_PORT=7687</code></pre>
+          </div>
+          <a class="duckdb-download-link" href="https://distribution.goblinreactor.com/stride-align/memgraph/index.zh-CN.html" rel="noopener"><span>下载 Memgraph 查询模块</span><b>→</b></a>
+          <p>请选择与 Memgraph 进程匹配的模块，而不是只看客户端机器。Linux generic 与 AVX2 软件包已经过运行测试；原生 macOS arm64 软件包要求 macOS 13 或更新版本。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="workflow-step" id="first-score">
+      <div class="workflow-step-heading">
+        <p class="step-number" aria-label="步骤 2"></p>
+        <h2>验证一对字符串。</h2>
+        <p>两个字符串的四个码点中有一个不同，因此归一化 Levenshtein 相似度为 3 ÷ 4 = 0.75。</p>
+      </div>
+      <div class="workflow-stage">
+        <div class="example-language-control">
+          <label for="trivial-language">接口</label>
+          <div class="example-language-picker"><select id="trivial-language" data-language-select><option value="python">Python</option><option value="r">R</option><option value="ruby">Ruby</option><option value="go">Go</option><option value="rust">Rust</option><option value="duckdb">DuckDB</option><option value="postgres">PostgreSQL</option><option value="memgraph">Memgraph</option></select></div>
+        </div>
+        <article class="language-panel" data-language-panel="python">
+          <header><span>保存为 trivial.py</span><code>python3 trivial.py</code></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="trivial-python-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="trivial-python-code">import stride_align as sa
+
+score = sa.levenshtein_normalized_score(
+    "你好世界",
+    "你好世间",
+)
+print(score)</code></pre>
+          </div>
+        </article>
+
+        <article class="language-panel" data-language-panel="r" hidden>
+          <header><span>保存为 trivial.R</span><code>Rscript trivial.R</code></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="trivial-r-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="trivial-r-code">library(stridealign)
+
+score &lt;- levenshtein_normalized_score(
+    "你好世界",
+    "你好世间"
+)
+print(score)</code></pre>
+          </div>
+        </article>
+
+        <article class="language-panel" data-language-panel="ruby" hidden>
+          <header><span>保存为 trivial.rb</span><code>ruby trivial.rb</code></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="trivial-ruby-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="trivial-ruby-code">require "stride_align"
+
+score = StrideAlign.levenshtein_normalized_score(
+  "你好世界",
+  "你好世间"
+)
+puts score</code></pre>
+          </div>
+        </article>
+
+        <article class="language-panel" data-language-panel="go" hidden>
+          <header><span>保存为 main.go</span><code>go run .</code></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="trivial-go-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="trivial-go-code">package main
+
+import (
+    "fmt"
+    "log"
+
+    stridealign "github.com/bitaskald/stride-align/bindings/go"
+)
+
+func main() {
+    score, err := stridealign.LevenshteinNormalizedScore(
+        "你好世界",
+        "你好世间",
+    )
+    if err != nil {
+        log.Fatal(err)
+    }
+    fmt.Println(score)
+}</code></pre>
+          </div>
+        </article>
+
+        <article class="language-panel" data-language-panel="rust" hidden>
+          <header><span>保存为 src/main.rs</span><code>cargo run</code></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="trivial-rust-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="trivial-rust-code">use stride_align as sa;
+
+fn main() -&gt; sa::Result&lt;()&gt; {
+    let score = sa::levenshtein_normalized_score(
+        "你好世界",
+        "你好世间",
+    )?;
+    println!("{score}");
+    Ok(())
+}</code></pre>
+          </div>
+        </article>
+
+        <article class="language-panel" data-language-panel="duckdb" hidden>
+          <header><span>保存为 trivial_duckdb.py</span><code>python3 trivial_duckdb.py</code></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="trivial-duckdb-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="trivial-duckdb-code">import os
+import duckdb
+
+db = duckdb.connect(config={"allow_unsigned_extensions": "true"})
+extension = os.environ["STRIDE_ALIGN_DUCKDB_EXTENSION"].replace("'", "''")
+db.execute(f"LOAD '{extension}'")
+
+score = db.execute(
+    "SELECT stride_levenshtein_similarity(?, ?)",
+    ["你好世界", "你好世间"],
+).fetchone()[0]
+print(score)</code></pre>
+          </div>
+        </article>
+
+        <article class="language-panel" data-language-panel="postgres" hidden>
+          <header><span>保存为 trivial_postgres.py</span><code>python3 trivial_postgres.py</code></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="trivial-postgres-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="trivial-postgres-code">import os
+import psycopg
+
+with psycopg.connect(os.environ["STRIDE_ALIGN_POSTGRES_DSN"]) as db:
+    score = db.execute(
+        "SELECT stride_levenshtein_similarity(%s, %s)",
+        ("你好世界", "你好世间"),
+    ).fetchone()[0]
+
+print(score)</code></pre>
+          </div>
+        </article>
+
+        <article class="language-panel" data-language-panel="memgraph" hidden>
+          <header><span>保存为 trivial_memgraph.py</span><code>python3 trivial_memgraph.py</code></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="trivial-memgraph-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="trivial-memgraph-code">import os
+from gqlalchemy import Memgraph
+
+db = Memgraph(
+    host=os.environ.get("STRIDE_ALIGN_MEMGRAPH_HOST", "127.0.0.1"),
+    port=int(os.environ.get("STRIDE_ALIGN_MEMGRAPH_PORT", "7687")),
+)
+score = next(db.execute_and_fetch(
+    """RETURN stride_align.levenshtein_similarity(
+        $query, $target
+    ) AS score""",
+    {"query": "你好世界", "target": "你好世间"},
+))["score"]
+
+print(score)</code></pre>
+          </div>
+        </article>
+
+        <div class="expected-result">
+          <span>预期结果</span>
+          <code>0.75</code>
+        </div>
+      </div>
+    </section>
+
+    <section class="workflow-step" id="bible-search">
+      <div class="workflow-step-heading">
+        <p class="step-number" aria-label="步骤 3"></p>
+        <h2>用模糊匹配在语料库中查找一段意译。</h2>
+        <p>查询与目标使用了不同措辞，所以精确子串搜索会失败。本例将一个查询与 31,102 条记录进行评分，并返回得分最高的完整记录。</p>
+        <aside class="corpus-note" aria-label="作者对示例语料库的说明">
+          <strong>作者说明</strong>
+          <p>如果在这里使用基督教经文让任何人感到被排斥或冒犯，我在此致歉。我无意用宗教文本表达宗教立场或推广任何主张。这个演示需要多部大型公版文献，它们以不同措辞表达相同含义；不同《圣经》译本恰好非常符合这一要求——甚至好得有些离谱。</p>
+        </aside>
+      </div>
+      <div class="workflow-stage">
+        <div class="example-language-control">
+          <label for="bible-language">接口</label>
+          <div class="example-language-picker"><select id="bible-language" data-language-select><option value="python">Python</option><option value="r">R</option><option value="ruby">Ruby</option><option value="go">Go</option><option value="rust">Rust</option><option value="duckdb">DuckDB</option><option value="postgres">PostgreSQL</option><option value="memgraph">Memgraph</option></select></div>
+        </div>
+        <article class="language-panel" data-language-panel="python">
+          <header><span>Python 批量 API</span><code>python3 bible.py</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="bible-python-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="bible-python-code">from pathlib import Path
+from urllib.request import urlretrieve
+
+import stride_align as sa
+
+corpus = Path("kjv.txt")
+if not corpus.exists():
+    urlretrieve("https://openbible.com/textfiles/kjv.txt", corpus)
+
+rows = [
+    line.split("\t", 1)
+    for line in corpus.read_text(encoding="utf-8-sig").splitlines()
+    if "\t" in line
+]
+references, verses = zip(*rows, strict=True)
+
+query = (
+    "The earth will mourn, and the heavens will lament from above. "
+    "For I have spoken, I have decided, and I have not regretted. "
+    "Neither will I be turned away from it."
+)
+scores = sa.needleman_wunsch_normalized_scores(
+    query.lower(),
+    [verse.lower() for verse in verses],
+)
+best = int(scores.argmax())
+
+print(f"{references[best]}\t{verses[best]}")
+print(f"score: {float(scores[best]):.6f}")</code></pre>
+          </div>
+          <p>一次 Python 调用即可为整个目标序列评分；批量处理中会复用已准备好的查询。</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="r" hidden>
+          <header><span>R 批量 API</span><code>Rscript bible.R</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="bible-r-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="bible-r-code">library(stridealign)
+
+corpus &lt;- "kjv.txt"
+if (!file.exists(corpus)) {
+    download.file(
+        "https://openbible.com/textfiles/kjv.txt",
+        corpus,
+        mode = "wb",
+        quiet = TRUE
+    )
+}
+
+lines &lt;- readLines(corpus, encoding = "UTF-8")
+rows &lt;- strsplit(
+    lines[grepl("\t", lines, fixed = TRUE)],
+    "\t",
+    fixed = TRUE
+)
+references &lt;- vapply(rows, `[[`, "", 1L)
+verses &lt;- vapply(rows, function(row) paste(row[-1L], collapse = "\t"), "")
+
+query &lt;- paste(
+    "The earth will mourn, and the heavens will lament from above.",
+    "For I have spoken, I have decided, and I have not regretted.",
+    "Neither will I be turned away from it."
+)
+scores &lt;- needleman_wunsch_normalized_scores(
+    tolower(query),
+    tolower(verses)
+)
+best &lt;- which.max(scores)
+
+cat(references[[best]], "\t", verses[[best]], "\n", sep = "")
+cat(sprintf("score: %.6f\n", scores[[best]]))</code></pre>
+          </div>
+          <p>R 将完整字符向量交给批量 API，并为每节经文接收一个分数。</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="ruby" hidden>
+          <header><span>Ruby 批量 API</span><code>ruby bible.rb</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="bible-ruby-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="bible-ruby-code">require "net/http"
+require "stride_align"
+require "uri"
+
+corpus = "kjv.txt"
+unless File.file?(corpus)
+  response = Net::HTTP.get_response(
+    URI("https://openbible.com/textfiles/kjv.txt")
+  )
+  response.value
+  File.binwrite(corpus, response.body)
+end
+
+lines = File.open(corpus, "r:bom|utf-8", &amp;:readlines)
+rows = lines.each_with_object([]) do |line, output|
+  reference, verse = line.chomp.split("\t", 2)
+  output &lt;&lt; [reference, verse] if verse &amp;&amp; !verse.empty?
+end
+references, verses = rows.transpose
+
+query = [
+  "The earth will mourn, and the heavens will lament from above.",
+  "For I have spoken, I have decided, and I have not regretted.",
+  "Neither will I be turned away from it."
+].join(" ")
+scores = StrideAlign.needleman_wunsch_normalized_scores(
+  query.downcase,
+  verses.map(&amp;:downcase)
+)
+best = scores.each_index.max_by { |index| scores[index] }
+
+puts "#{references[best]}\t#{verses[best]}"
+puts format("score: %.6f", scores[best])</code></pre>
+          </div>
+          <p>Ruby 通过一次批量调用传入完整目标数组。返回数组保持语料库顺序，因此其从零开始的位置可直接标识源记录。</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="go" hidden>
+          <header><span>Go 批量 API</span><code>go run bible.go</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="bible-go-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="bible-go-code">package main
+
+import (
+    "bufio"
+    "errors"
+    "fmt"
+    "io"
+    "log"
+    "net/http"
+    "os"
+    "strings"
+
+    stridealign "github.com/bitaskald/stride-align/bindings/go"
+)
+
+func main() {
+    const corpus = "kjv.txt"
+    if _, err := os.Stat(corpus); errors.Is(err, os.ErrNotExist) {
+        response, err := http.Get(
+            "https://openbible.com/textfiles/kjv.txt",
+        )
+        if err != nil {
+            log.Fatal(err)
+        }
+        defer response.Body.Close()
+        file, err := os.Create(corpus)
+        if err != nil {
+            log.Fatal(err)
+        }
+        if _, err = io.Copy(file, response.Body); err != nil {
+            log.Fatal(err)
+        }
+        if err = file.Close(); err != nil {
+            log.Fatal(err)
+        }
+    } else if err != nil {
+        log.Fatal(err)
+    }
+
+    file, err := os.Open(corpus)
+    if err != nil {
+        log.Fatal(err)
+    }
+    defer file.Close()
+    var references, verses []string
+    scanner := bufio.NewScanner(file)
+    for scanner.Scan() {
+        line := strings.TrimPrefix(scanner.Text(), "\ufeff")
+        reference, verse, ok := strings.Cut(line, "\t")
+        if ok {
+            references = append(references, reference)
+            verses = append(verses, verse)
+        }
+    }
+    if err := scanner.Err(); err != nil {
+        log.Fatal(err)
+    }
+
+    normalized := make([]string, len(verses))
+    for index, verse := range verses {
+        normalized[index] = strings.ToLower(verse)
+    }
+    query := strings.Join([]string{
+        "The earth will mourn, and the heavens will lament from above.",
+        "For I have spoken, I have decided, and I have not regretted.",
+        "Neither will I be turned away from it.",
+    }, " ")
+    scores, err := stridealign.NeedlemanWunschNormalizedScores(
+        strings.ToLower(query), normalized, nil,
+    )
+    if err != nil || len(scores) == 0 {
+        log.Fatal("could not score corpus: ", err)
+    }
+    best := 0
+    for index := 1; index &lt; len(scores); index++ {
+        if scores[index] &gt; scores[best] {
+            best = index
+        }
+    }
+    fmt.Printf(
+        "%s\t%s\nscore: %.6f\n",
+        references[best], verses[best], scores[best],
+    )
+}</code></pre>
+          </div>
+          <p>Go 会把完整经文切片扁平化，并且只进入一次 C++ 批量评分器。结果切片保持语料库顺序，因此其从零开始的索引可直接定位源记录。</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="rust" hidden>
+          <header><span>Rust 批量 API</span><code>cargo run</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="bible-rust-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="bible-rust-code">use std::{cmp::Ordering, fs, path::Path, process::Command};
+use stride_align as sa;
+
+fn main() -&gt; sa::Result&lt;()&gt; {
+    let corpus = Path::new("kjv.txt");
+    if !corpus.exists() {
+        let status = Command::new("curl").args([
+            "-fsSL",
+            "https://openbible.com/textfiles/kjv.txt",
+            "-o",
+            "kjv.txt",
+        ]).status()?;
+        if !status.success() {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::Other, "download failed"
+            ).into());
+        }
+    }
+
+    let text = fs::read_to_string(corpus)?;
+    let rows: Vec&lt;(&amp;str, &amp;str)&gt; = text
+        .trim_start_matches('\u{feff}')
+        .lines()
+        .filter_map(|line| line.split_once('\t'))
+        .collect();
+    let references: Vec&lt;&amp;str&gt; = rows.iter().map(|row| row.0).collect();
+    let verses: Vec&lt;String&gt; = rows.iter().map(|row| row.1.to_lowercase()).collect();
+
+    let query = [
+        "The earth will mourn, and the heavens will lament from above.",
+        "For I have spoken, I have decided, and I have not regretted.",
+        "Neither will I be turned away from it.",
+    ].join(" ").to_lowercase();
+    let scores = sa::needleman_wunsch_normalized_scores(&amp;query, &amp;verses, None)?;
+    let best = scores.iter().enumerate().max_by(|left, right| {
+        left.1.partial_cmp(right.1).unwrap_or(Ordering::Equal)
+    }).expect("the corpus is not empty").0;
+
+    println!("{}\t{}", references[best], rows[best].1);
+    println!("score: {:.6}", scores[best]);
+    Ok(())
+}</code></pre>
+          </div>
+          <p>Rust 通过一次原生批量调用传入完整经文向量。返回向量保持语料库顺序，因此其从零开始的位置可直接标识源记录。</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="duckdb" hidden>
+          <header><span>保存为 bible_duckdb.py</span><code>python3 bible_duckdb.py</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="bible-duckdb-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="bible-duckdb-code">import os
+from pathlib import Path
+from urllib.request import urlretrieve
+
+import duckdb
+
+corpus = Path("kjv.txt")
+if not corpus.exists():
+    urlretrieve("https://openbible.com/textfiles/kjv.txt", corpus)
+
+db = duckdb.connect(config={"allow_unsigned_extensions": "true"})
+extension = os.environ["STRIDE_ALIGN_DUCKDB_EXTENSION"].replace("'", "''")
+db.execute(f"LOAD '{extension}'")
+
+db.execute(
+    """
+    CREATE OR REPLACE TABLE demo_bible AS
+    SELECT trim(reference) AS reference, trim(verse) AS verse
+    FROM read_csv(
+        ?,
+        delim = '\t',
+        header = false,
+        skip = 2,
+        columns = {'reference': 'VARCHAR', 'verse': 'VARCHAR'},
+        quote = '',
+        escape = ''
+    )
+    WHERE reference IS NOT NULL
+      AND verse IS NOT NULL
+      AND trim(verse) != ''
+    """,
+    [str(corpus.resolve())],
+)
+
+query = (
+    "The earth will mourn, and the heavens will lament from above. "
+    "For I have spoken, I have decided, and I have not regretted. "
+    "Neither will I be turned away from it."
+)
+
+reference, verse, score = db.execute(
+    """
+    WITH corpus AS (
+        SELECT
+            list(reference ORDER BY reference, verse) AS reference_values,
+            list(verse ORDER BY reference, verse) AS verse_values,
+            list(lower(verse) ORDER BY reference, verse) AS normalized_verses
+        FROM demo_bible
+    ), matched AS (
+        SELECT
+            reference_values,
+            verse_values,
+            stride_extract_best(
+                lower(?),
+                normalized_verses,
+                'needleman_wunsch_normalized'
+            ) AS best_match
+        FROM corpus
+    )
+    SELECT
+        reference_values[cast(best_match.index AS BIGINT) + 1] AS reference,
+        verse_values[cast(best_match.index AS BIGINT) + 1] AS verse,
+        best_match.score AS score
+    FROM matched
+    """,
+    [query],
+).fetchone()
+
+print(f"{reference}\t{verse}")
+print(f"score: {score:.6f}")</code></pre>
+          </div>
+          <p>Python 编排方式与 Python 示例一样：已有文件就复用，否则下载；随后将语料库载入 DuckDB。SQL 形成一个有序候选列表，再由 <code>stride_extract_best</code> 执行 stride-align 优化的 Needleman–Wunsch 批量与最佳一项路径。</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="postgres" hidden>
+          <header><span>保存为 bible_postgres.py</span><code>python3 bible_postgres.py</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="bible-postgres-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="bible-postgres-code">import os
+from pathlib import Path
+from urllib.request import urlretrieve
+
+import psycopg
+
+corpus = Path("kjv.txt")
+if not corpus.exists():
+    urlretrieve("https://openbible.com/textfiles/kjv.txt", corpus)
+
+rows = [
+    (reference.strip(), verse.strip())
+    for line in corpus.read_text(encoding="utf-8-sig").splitlines()
+    if "\t" in line
+    for reference, verse in [line.split("\t", 1)]
+    if verse.strip()
+]
+query = (
+    "The earth will mourn, and the heavens will lament from above. "
+    "For I have spoken, I have decided, and I have not regretted. "
+    "Neither will I be turned away from it."
+)
+
+with psycopg.connect(os.environ["STRIDE_ALIGN_POSTGRES_DSN"]) as db:
+    db.execute(
+        "CREATE TEMP TABLE demo_bible "
+        "(reference text, verse text) ON COMMIT DROP"
+    )
+    with db.cursor().copy(
+        "COPY demo_bible (reference, verse) FROM STDIN"
+    ) as copy:
+        for row in rows:
+            copy.write_row(row)
+
+    reference, verse, score = db.execute(
+        """
+        WITH corpus AS (
+            SELECT
+                array_agg(reference ORDER BY reference, verse) AS references,
+                array_agg(verse ORDER BY reference, verse) AS verses,
+                array_agg(lower(verse) ORDER BY reference, verse) AS normalized
+            FROM demo_bible
+        ), matched AS (
+            SELECT references, verses, stride_extract_best(
+                lower(%s), normalized, 'needleman_wunsch_normalized'
+            ) AS best_match
+            FROM corpus
+        )
+        SELECT
+            references[((best_match-&gt;&gt;'index')::integer) + 1],
+            verses[((best_match-&gt;&gt;'index')::integer) + 1],
+            (best_match-&gt;&gt;'score')::double precision
+        FROM matched
+        """,
+        (query,),
+    ).fetchone()
+
+print(f"{reference}\t{verse}")
+print(f"score: {score:.6f}")</code></pre>
+          </div>
+          <p>Python 通过 PostgreSQL 的 COPY 协议装载语料库。有序的 <code>text[]</code> 只进入 <code>stride_extract_best</code> 一次，使 stride-align 优化过的批量与最佳一项路径留在服务器内执行。</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="memgraph" hidden>
+          <header><span>保存为 bible_memgraph.py</span><code>python3 bible_memgraph.py</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="bible-memgraph-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="bible-memgraph-code">import os
+from pathlib import Path
+from urllib.request import urlretrieve
+
+from gqlalchemy import Memgraph
+
+corpus = Path("kjv.txt")
+if not corpus.exists():
+    urlretrieve("https://openbible.com/textfiles/kjv.txt", corpus)
+
+rows = [
+    {"reference": reference.strip(), "verse": verse.strip()}
+    for line in corpus.read_text(encoding="utf-8-sig").splitlines()
+    if "\t" in line
+    for reference, verse in [line.split("\t", 1)]
+    if verse.strip()
+]
+query = (
+    "The earth will mourn, and the heavens will lament from above. "
+    "For I have spoken, I have decided, and I have not regretted. "
+    "Neither will I be turned away from it."
+)
+
+db = Memgraph(
+    host=os.environ.get("STRIDE_ALIGN_MEMGRAPH_HOST", "127.0.0.1"),
+    port=int(os.environ.get("STRIDE_ALIGN_MEMGRAPH_PORT", "7687")),
+)
+db.execute("MATCH (v:StrideAlignDemoVerse) DETACH DELETE v")
+for offset in range(0, len(rows), 1000):
+    db.execute(
+        """UNWIND $rows AS row
+        CREATE (:StrideAlignDemoVerse {
+            reference: row.reference,
+            verse: row.verse,
+            normalized: toLower(row.verse)
+        })""",
+        {"rows": rows[offset : offset + 1000]},
+    )
+
+best = next(db.execute_and_fetch(
+    """MATCH (verse:StrideAlignDemoVerse)
+    WITH verse,
+         stride_align.needleman_wunsch_normalized_score(
+             $query, verse.normalized
+         ) AS score
+    RETURN verse.reference AS reference, verse.verse AS verse, score
+    ORDER BY score DESC, reference, verse
+    LIMIT 1""",
+    {"query": query.lower()},
+))
+
+print(f"{best['reference']}\t{best['verse']}")
+print(f"score: {best['score']:.6f}")</code></pre>
+          </div>
+          <p>Python 以有界分块装载语料库节点，然后只提交一条 Cypher 查询。Memgraph 在记录流上调用标量评分器，并在数据库内完成排序与最佳一项筛选。</p>
+        </article>
+
+        <div class="experiment-result">
+          <span>实际排名第一的记录</span>
+          <dl>
+            <div><dt>出处</dt><dd>Jeremiah 4:28</dd></div>
+            <div><dt>名次</dt><dd>31,102 条中的第 1 名</dd></div>
+            <div><dt>分数</dt><dd>0.419643</dd></div>
+            <div><dt>度量</dt><dd>归一化 Needleman–Wunsch</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="workflow-step" id="spell-checker">
+      <div class="workflow-step-heading">
+        <p class="step-number" aria-label="步骤 4"></p>
+        <h2>把同一操作用于拼写检查器。</h2>
+        <p>这个示例有意保持简单，不处理标点、词频、上下文或专有名词。它只用于展示如何通过原生批量路径或数据库记录流，把一个词元与整部词典比较。</p>
+      </div>
+      <div class="workflow-stage">
+        <div class="example-language-control">
+          <label for="spell-language">接口</label>
+          <div class="example-language-picker"><select id="spell-language" data-language-select><option value="python">Python</option><option value="r">R</option><option value="ruby">Ruby</option><option value="go">Go</option><option value="rust">Rust</option><option value="duckdb">DuckDB</option><option value="postgres">PostgreSQL</option><option value="memgraph">Memgraph</option></select></div>
+        </div>
+        <article class="language-panel" data-language-panel="python">
+          <header><span>Python 批量 API</span><code>printf '...' | python3 spell.py</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="spell-python-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="spell-python-code">import sys
+from pathlib import Path
+
+import stride_align as sa
+
+paths = [
+    Path("/usr/share/dict/words"),
+    Path("/usr/dict/words"),
+    Path("/var/lib/dict/words"),
+    Path("/etc/dictionaries-common/words"),
+]
+dictionary_path = next(path for path in paths if path.is_file())
+words = list(dict.fromkeys(
+    word.strip().lower()
+    for word in dictionary_path.read_text(errors="ignore").splitlines()
+    if word.strip()
+))
+
+def correct(token):
+    scores = sa.needleman_wunsch_normalized_scores(token, words)
+    return words[int(scores.argmax())]
+
+tokens = sys.stdin.readline().lower().split()
+print(" ".join(correct(token) for token in tokens))</code></pre>
+          </div>
+          <p>每个词元都会对整部词典发起一次批量调用；评分循环留在原生库中。</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="r" hidden>
+          <header><span>R 批量 API</span><code>printf '...' | Rscript spell.R</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="spell-r-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="spell-r-code">library(stridealign)
+
+paths &lt;- c(
+    "/usr/share/dict/words",
+    "/usr/dict/words",
+    "/var/lib/dict/words",
+    "/etc/dictionaries-common/words"
+)
+dictionary_path &lt;- paths[file.exists(paths)][[1L]]
+words &lt;- unique(tolower(readLines(dictionary_path, warn = FALSE)))
+words &lt;- words[nzchar(words)]
+
+correct &lt;- function(token) {
+    scores &lt;- needleman_wunsch_normalized_scores(token, words)
+    words[[which.max(scores)]]
+}
+
+line &lt;- readLines("stdin", n = 1L, warn = FALSE)
+tokens &lt;- strsplit(tolower(line), "\\s+")[[1L]]
+cat(paste(vapply(tokens, correct, ""), collapse = " "), "\n")</code></pre>
+          </div>
+          <p>每个词元是一个标量，候选词典则作为一个 R 字符向量传给批量 API。</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="ruby" hidden>
+          <header><span>Ruby 有界最佳匹配 API</span><code>printf '...' | ruby spell.rb</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="spell-ruby-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="spell-ruby-code">require "stride_align"
+
+paths = [
+  "/usr/share/dict/words",
+  "/usr/dict/words",
+  "/var/lib/dict/words",
+  "/etc/dictionaries-common/words"
+]
+dictionary_path = paths.find { |path| File.file?(path) }
+abort "no system dictionary found" unless dictionary_path
+
+words = File.readlines(dictionary_path)
+            .map { |word| word.strip.downcase }
+            .reject(&amp;:empty?)
+            .uniq
+
+tokens = $stdin.gets.to_s.downcase.split
+corrected = tokens.map do |token|
+  StrideAlign.extract_best(
+    token,
+    words,
+    StrideAlign::Scorer::NEEDLEMAN_WUNSCH_NORMALIZED
+  ).fetch(:target)
+end
+puts corrected.join(" ")</code></pre>
+          </div>
+          <p>每个词元都会进入 Ruby 的原生最佳匹配门面，并传入完整词典数组；返回哈希中包含从零开始的源索引和目标。</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="go" hidden>
+          <header><span>Go 批量 API</span><code>printf '...' | go run spell.go</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="spell-go-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="spell-go-code">package main
+
+import (
+    "bufio"
+    "fmt"
+    "log"
+    "os"
+    "strings"
+
+    stridealign "github.com/bitaskald/stride-align/bindings/go"
+)
+
+func main() {
+    paths := []string{
+        "/usr/share/dict/words",
+        "/usr/dict/words",
+        "/var/lib/dict/words",
+        "/etc/dictionaries-common/words",
+    }
+    var dictionary *os.File
+    for _, path := range paths {
+        file, err := os.Open(path)
+        if err == nil {
+            dictionary = file
+            break
+        }
+    }
+    if dictionary == nil {
+        log.Fatal("no system dictionary found")
+    }
+    defer dictionary.Close()
+
+    seen := make(map[string]struct{})
+    var words []string
+    scanner := bufio.NewScanner(dictionary)
+    for scanner.Scan() {
+        word := strings.ToLower(strings.TrimSpace(scanner.Text()))
+        if _, exists := seen[word]; word != "" &amp;&amp; !exists {
+            seen[word] = struct{}{}
+            words = append(words, word)
+        }
+    }
+    if err := scanner.Err(); err != nil {
+        log.Fatal(err)
+    }
+
+    input := bufio.NewScanner(os.Stdin)
+    if !input.Scan() {
+        return
+    }
+    tokens := strings.Fields(strings.ToLower(input.Text()))
+    corrected := make([]string, len(tokens))
+    for index, token := range tokens {
+        match, ok, err := stridealign.Best(
+            token,
+            words,
+            stridealign.ScorerNeedlemanWunschNormalized,
+            nil,
+        )
+        if err != nil || !ok {
+            log.Fatal("could not match token: ", err)
+        }
+        corrected[index] = match.Target
+    }
+    fmt.Println(strings.Join(corrected, " "))
+}</code></pre>
+          </div>
+          <p>每个词元都会把完整词典切片交给 stride-align 的有界原生最佳一项路径；Go 无需构造或排序完整分数向量。</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="rust" hidden>
+          <header><span>Rust 有界最佳匹配 API</span><code>printf '...' | cargo run</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="spell-rust-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="spell-rust-code">use std::{collections::HashSet, fs, io, path::Path};
+use stride_align::{self as sa, Scorer};
+
+fn main() -&gt; sa::Result&lt;()&gt; {
+    let paths = [
+        "/usr/share/dict/words",
+        "/usr/dict/words",
+        "/var/lib/dict/words",
+        "/etc/dictionaries-common/words",
+    ];
+    let dictionary = paths.iter().map(Path::new).find(|path| path.is_file())
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no system dictionary"))?;
+    let mut seen = HashSet::new();
+    let words: Vec&lt;String&gt; = fs::read_to_string(dictionary)?.lines()
+        .map(|word| word.trim().to_lowercase())
+        .filter(|word| !word.is_empty() &amp;&amp; seen.insert(word.clone()))
+        .collect();
+
+    let mut line = String::new();
+    io::stdin().read_line(&amp;mut line)?;
+    let corrected: Vec&lt;String&gt; = line.to_lowercase().split_whitespace()
+        .map(|token| {
+            sa::best(token, &amp;words, Scorer::NeedlemanWunschNormalized, None)
+                .map(|matched| matched.map(|value| value.target).unwrap_or_default())
+        })
+        .collect::&lt;sa::Result&lt;_&gt;&gt;()?;
+    println!("{}", corrected.join(" "));
+    Ok(())
+}</code></pre>
+          </div>
+          <p>每个词元都会把完整词典向量交给 Rust 的有界原生最佳一项路径，并返回带类型的匹配记录，无需构造完整分数向量。</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="duckdb" hidden>
+          <header><span>保存为 spell_duckdb.py</span><code>printf '...' | python3 spell_duckdb.py</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="spell-duckdb-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="spell-duckdb-code">import os
+import sys
+from pathlib import Path
+
+import duckdb
+
+paths = [
+    Path("/usr/share/dict/words"),
+    Path("/usr/dict/words"),
+    Path("/var/lib/dict/words"),
+    Path("/etc/dictionaries-common/words"),
+]
+dictionary_path = next((path for path in paths if path.is_file()), None)
+if dictionary_path is None:
+    raise FileNotFoundError("no system dictionary found")
+
+db = duckdb.connect(config={"allow_unsigned_extensions": "true"})
+extension = os.environ["STRIDE_ALIGN_DUCKDB_EXTENSION"].replace("'", "''")
+db.execute(f"LOAD '{extension}'")
+
+db.execute(
+    """
+    CREATE OR REPLACE TABLE demo_dictionary AS
+    SELECT DISTINCT lower(trim(word)) AS word
+    FROM read_csv(
+        ?,
+        delim = '\x1f',
+        header = false,
+        columns = {'word': 'VARCHAR'},
+        quote = '',
+        escape = ''
+    )
+    WHERE word IS NOT NULL AND trim(word) != ''
+    """,
+    [str(dictionary_path.resolve())],
+)
+
+line = sys.stdin.readline()
+corrected = db.execute(
+    """
+    WITH dictionary AS (
+        SELECT list(word ORDER BY word) AS words
+        FROM demo_dictionary
+    ), input_tokens AS (
+        SELECT position, token
+        FROM unnest(string_split(lower(?), ' '))
+             WITH ORDINALITY AS tokens(token, position)
+        WHERE token != ''
+    ), matched AS (
+        SELECT
+            position,
+            stride_extract_best(
+                token,
+                words,
+                'needleman_wunsch_normalized'
+            ) AS best_match
+        FROM input_tokens
+        CROSS JOIN dictionary
+    )
+    SELECT coalesce(
+        string_agg(best_match.target, ' ' ORDER BY position),
+        ''
+    )
+    FROM matched
+    """,
+    [line],
+).fetchone()[0]
+
+print(corrected)</code></pre>
+          </div>
+          <p>Python 查找词典、旁加载扩展并提交一次查询。DuckDB 负责分词和重组；每个词元都通过 stride-align 的一对多最佳匹配操作完成处理。</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="postgres" hidden>
+          <header><span>保存为 spell_postgres.py</span><code>printf '...' | python3 spell_postgres.py</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="spell-postgres-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="spell-postgres-code">import os
+import sys
+from pathlib import Path
+
+import psycopg
+
+paths = [
+    Path("/usr/share/dict/words"),
+    Path("/usr/dict/words"),
+    Path("/var/lib/dict/words"),
+    Path("/etc/dictionaries-common/words"),
+]
+dictionary_path = next((path for path in paths if path.is_file()), None)
+if dictionary_path is None:
+    raise FileNotFoundError("no system dictionary found")
+
+words = sorted({
+    word.strip().lower()
+    for word in dictionary_path.read_text(errors="ignore").splitlines()
+    if word.strip()
+})
+tokens = sys.stdin.readline().lower().split()
+
+with psycopg.connect(os.environ["STRIDE_ALIGN_POSTGRES_DSN"]) as db:
+    db.execute(
+        "CREATE TEMP TABLE demo_dictionary (word text) ON COMMIT DROP"
+    )
+    with db.cursor().copy(
+        "COPY demo_dictionary (word) FROM STDIN"
+    ) as copy:
+        for word in words:
+            copy.write_row((word,))
+
+    corrected = db.execute(
+        """
+        WITH dictionary AS (
+            SELECT array_agg(word ORDER BY word) AS words
+            FROM demo_dictionary
+        ), input_tokens AS (
+            SELECT token, position
+            FROM unnest(%s::text[]) WITH ORDINALITY AS input(token, position)
+        ), matched AS (
+            SELECT position, stride_extract_best(
+                token, words, 'needleman_wunsch_normalized'
+            ) AS best_match
+            FROM input_tokens
+            CROSS JOIN dictionary
+        )
+        SELECT coalesce(
+            string_agg(best_match-&gt;&gt;'target', ' ' ORDER BY position),
+            ''
+        )
+        FROM matched
+        """,
+        (tokens,),
+    ).fetchone()[0]
+
+print(corrected)</code></pre>
+          </div>
+          <p>Python 通过 COPY 装载词典，并一次提交词元列表。PostgreSQL 为每个词元调用 stride-align 原生的一对多最佳匹配操作，再在 SQL 中重组句子。</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="memgraph" hidden>
+          <header><span>保存为 spell_memgraph.py</span><code>printf '...' | python3 spell_memgraph.py</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="spell-memgraph-code"><span class="copy-default">复制</span><span class="copy-success">已复制</span></button>
+            <pre><code id="spell-memgraph-code">import os
+import sys
+from pathlib import Path
+
+from gqlalchemy import Memgraph
+
+paths = [
+    Path("/usr/share/dict/words"),
+    Path("/usr/dict/words"),
+    Path("/var/lib/dict/words"),
+    Path("/etc/dictionaries-common/words"),
+]
+dictionary_path = next((path for path in paths if path.is_file()), None)
+if dictionary_path is None:
+    raise FileNotFoundError("no system dictionary found")
+
+words = sorted({
+    word.strip().lower()
+    for word in dictionary_path.read_text(errors="ignore").splitlines()
+    if word.strip()
+})
+tokens = sys.stdin.readline().lower().split()
+
+db = Memgraph(
+    host=os.environ.get("STRIDE_ALIGN_MEMGRAPH_HOST", "127.0.0.1"),
+    port=int(os.environ.get("STRIDE_ALIGN_MEMGRAPH_PORT", "7687")),
+)
+db.execute("MATCH (w:StrideAlignDemoWord) DETACH DELETE w")
+for offset in range(0, len(words), 1000):
+    db.execute(
+        """UNWIND $words AS word
+        CREATE (:StrideAlignDemoWord {value: word})""",
+        {"words": words[offset : offset + 1000]},
+    )
+
+rows = db.execute_and_fetch(
+    """UNWIND range(0, size($tokens) - 1) AS position
+    MATCH (word:StrideAlignDemoWord)
+    WITH position, word.value AS candidate,
+         stride_align.needleman_wunsch_normalized_score(
+             $tokens[position], word.value
+         ) AS score
+    ORDER BY position, score DESC, candidate
+    WITH position, collect(candidate)[0] AS correction
+    RETURN position, correction
+    ORDER BY position""",
+    {"tokens": tokens},
+)
+
+print(" ".join(row["correction"] for row in rows))</code></pre>
+          </div>
+          <p>Python 以有界分块装载词典节点，并一次提交词元列表。Memgraph 将候选项展开为 Cypher 记录，在这些记录上调用标量评分器，并在查询内为每个词元完成排名。</p>
+        </article>
+
+        <div class="expected-result expected-result-block spell-result">
+          <span>示例</span>
+          <p><strong>输入</strong> this is a demonstrtion of a spell checker</p>
+          <p><strong>输出</strong> this is a demonstration of a spell checker</p>
+        </div>
+      </div>
+    </section>
+    </div>
+
+    <section class="research-next" aria-labelledby="next-title">
+      <div>
+        <p class="research-label">参考资料</p>
+        <h2 id="next-title">在八个接口中使用同一套 API。</h2>
+      </div>
+      <nav aria-label="API 文档">
+        <a href="docs/api/index.zh-CN.html"><span>编程接口</span><strong>查看 Python、R、Ruby、Go、Rust、DuckDB、PostgreSQL 与 Memgraph 中的每一种算法</strong><i>→</i></a>
+      </nav>
+    </section>
+  </main>
+
+  <footer class="research-footer">
+    <div>
+      <strong>stride-align 0.6.1</strong>
+      <span>Apache-2.0 · Python · R · Ruby · Go · Rust · DuckDB · PostgreSQL · Memgraph</span>
+    </div>
+    <nav aria-label="页脚链接">
+      <a href="BENCHMARK.html">基准测试</a>
+      <a href="CHANGELOG.html">更新记录</a>
+      <a href="https://github.com/bitaskald/stride-align" rel="noopener">源代码 ↗</a>
+      <a href="https://goblinreactor.com" rel="noopener">Goblin Reactor ↗</a>
+    </nav>
+  </footer>
+
+  <script>
+    document.querySelectorAll('[data-copy-source]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var source = document.getElementById(button.getAttribute('data-copy-source'));
+        if (!source) return;
+        var value = source.textContent.trim();
+        var copied = function () {
+          button.classList.add('is-copied');
+          window.setTimeout(function () { button.classList.remove('is-copied'); }, 1800);
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(value).then(copied);
+          return;
+        }
+        var input = document.createElement('textarea');
+        input.value = value;
+        input.setAttribute('readonly', '');
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        input.remove();
+        copied();
+      });
+    });
+
+  </script>
+  <script src="language-switch.js"></script>
+</body>
+</html>

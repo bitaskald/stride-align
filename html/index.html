@@ -1,0 +1,1420 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>stride-align — Unicode string analysis for Python, R, Ruby, Go, Rust, DuckDB, PostgreSQL, and Memgraph</title>
+  <meta name="description" content="SIMD-accelerated Unicode string matching and sequence alignment for Python, R, Ruby, Go, Rust, DuckDB, PostgreSQL, and Memgraph, with reproducible benchmarks and runnable examples.">
+  <meta name="theme-color" content="#21493a">
+  <meta property="og:title" content="stride-align — Unicode string analysis">
+  <meta property="og:description" content="String matching and sequence alignment for Python, R, Ruby, Go, Rust, DuckDB, PostgreSQL, and Memgraph, backed by native SIMD kernels.">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/png" href="goblin.png">
+  <link rel="apple-touch-icon" href="goblin.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="home.css">
+</head>
+<body class="scientific-home">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="research-header">
+    <a class="research-brand" href="index.html" aria-label="stride-align home">
+      <span class="research-mark" aria-hidden="true"><img src="goblin.png" alt=""></span>
+      <span class="research-brand-copy">
+        <strong>stride-align</strong>
+        <small>string matching and sequence alignment</small>
+      </span>
+    </a>
+    <nav class="research-nav" aria-label="Primary navigation">
+      <a href="#scope">Scope</a>
+      <a href="#results">Measurements</a>
+      <a href="#getting-started">Getting started</a>
+      <a href="docs/api/index.html">API</a>
+    </nav>
+    <div class="research-actions">
+      <a href="index.zh-CN.html" hreflang="zh-CN" lang="zh-CN">简体中文</a>
+      <a href="https://github.com/bitaskald/stride-align" rel="noopener">Source ↗</a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="research-intro" id="scope">
+      <div class="research-intro-copy">
+        <p class="research-label">Release 0.6.0 · Apache-2.0</p>
+        <h1>Unicode string comparison and sequence alignment.</h1>
+        <p class="research-lede">Available in <strong>Python, R, Ruby, Go, and Rust</strong>, with database extensions for <strong>DuckDB, PostgreSQL, and Memgraph</strong>. One native C++ core powers edit distance, similarity, biological alignment, phonetic encoding, and time-series alignment with the same scoring definitions across every interface.</p>
+        <div class="research-actions-row">
+          <a class="research-button" href="#getting-started">TL;DR — get me started ↓</a>
+          <a class="research-text-link" href="#results">Review measurements ↓</a>
+          <a class="research-text-link" href="docs/api/index.html">Browse the API ↗</a>
+        </div>
+      </div>
+
+      <aside class="project-record" aria-labelledby="project-record-title">
+        <h2 id="project-record-title">Project record</h2>
+        <dl>
+          <div><dt>Languages</dt><dd>
+            <a href="?language=python#getting-started">Python</a>,
+            <a href="?language=r#getting-started">R</a>,
+            <a href="?language=ruby#getting-started">Ruby</a>,
+            <a href="?language=go#getting-started">Go</a>,
+            <a href="?language=rust#getting-started">Rust</a>
+          </dd></div>
+          <div><dt>Databases</dt><dd>
+            <a href="?language=duckdb#getting-started">DuckDB</a>,
+            <a href="?language=postgres#getting-started">PostgreSQL</a>,
+            <a href="?language=memgraph#getting-started">Memgraph</a>
+          </dd></div>
+          <div><dt>Text model</dt><dd>Unicode, including CJK and emoji</dd></div>
+          <div><dt>Execution</dt><dd>Scalar, batch, cdist, threshold, top-k</dd></div>
+          <div><dt>Architectures</dt><dd>x86, Arm, LoongArch, POWER</dd></div>
+          <div><dt>Source</dt><dd><a href="https://github.com/bitaskald/stride-align" rel="noopener">GitHub repository ↗</a></dd></div>
+        </dl>
+      </aside>
+
+      <div class="capability-table" aria-label="Algorithm families">
+        <article>
+          <span>01</span>
+          <h2>Edit and similarity</h2>
+          <p>Levenshtein, OSA, unrestricted Damerau–Levenshtein, Indel, Hamming, Jaro, Jaro–Winkler, LCS, n-grams, and Ratcliff–Obershelp.</p>
+        </article>
+        <article>
+          <span>02</span>
+          <h2>Sequence alignment</h2>
+          <p>Smith–Waterman and Needleman–Wunsch with linear or affine gaps, score-only paths, traceback, CIGAR output, and substitution matrices.</p>
+        </article>
+        <article>
+          <span>03</span>
+          <h2>Selection and matrices</h2>
+          <p>One-to-many scoring, all-pairs cdist, thresholds, bounded top-k selection, built-in biological matrices, and custom matrices.</p>
+        </article>
+        <article>
+          <span>04</span>
+          <h2>Additional analyses</h2>
+          <p>Phonetic encoders, Monge–Elkan, keyboard-aware scoring, and Dynamic Time Warping for numeric sequences.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="research-results" id="results">
+      <div class="research-section-heading">
+        <div>
+          <p class="research-label">Selected measurements</p>
+          <h2>Performance claims with a named baseline and workload.</h2>
+        </div>
+        <p>Ratios divide baseline median runtime by stride-align median runtime; values above 1.0 mean stride-align was faster. These are measurements from fixed hosts, not universal constants.</p>
+      </div>
+
+      <div class="measurement-table-wrap">
+        <table class="measurement-table">
+          <thead>
+            <tr>
+              <th scope="col">Workload</th>
+              <th scope="col">Host / backend</th>
+              <th scope="col">Baseline</th>
+              <th scope="col">Geomean</th>
+              <th scope="col">Coverage</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Alignment sweep, all rows</th>
+              <td>Intel Xeon 6975P-C / AVX-512</td>
+              <td>Parasail 1.3.4</td>
+              <td class="measurement-value">1.682×</td>
+              <td>79 / 80 wins</td>
+            </tr>
+            <tr>
+              <th scope="row">Path and CIGAR output</th>
+              <td>Intel Xeon 6975P-C / AVX-512</td>
+              <td>Parasail 1.3.4</td>
+              <td class="measurement-value">1.883×</td>
+              <td>32 / 32 wins</td>
+            </tr>
+            <tr>
+              <th scope="row">Chinese alignment inputs</th>
+              <td>Intel Xeon 6975P-C / AVX-512</td>
+              <td>Parasail 1.3.4</td>
+              <td class="measurement-value">1.548×</td>
+              <td>39 / 40 wins</td>
+            </tr>
+            <tr>
+              <th scope="row">Levenshtein, 1 × 1,000 KJV targets</th>
+              <td>Intel Xeon 6975P-C / AVX-512</td>
+              <td>RapidFuzz</td>
+              <td class="measurement-value">3.749×</td>
+              <td>14 / 14 wins</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="measurement-notes">
+        <p><strong>Alignment protocol.</strong> GCC 16.1, 15 timed iterations after three warmups, English and Chinese inputs, linear and affine gaps, 16- and 32-bit scores, and both 1:1 and 1:many shapes. The one losing AVX-512 row is retained in the aggregate.</p>
+        <p><strong>Artifacts.</strong> <a href="benchmarks/intel-avx512-parasail-2026-07-18.csv">Alignment CSV</a> · <a href="benchmarks/intel-levenshtein-2026-07-17.csv">Levenshtein CSV</a> · <a href="BENCHMARK.html">Complete methods and results</a></p>
+      </div>
+    </section>
+
+    <section class="walkthrough-intro" id="getting-started" aria-labelledby="getting-started-title">
+      <p class="research-label">Getting started</p>
+      <h2 id="getting-started-title">Install, verify, then move from one pair to a corpus.</h2>
+      <p>Every step has a language selector. They stay synchronized, so choose the interface wherever you are reading and the complete walkthrough changes with it.</p>
+    </section>
+
+    <div class="workflow-steps">
+    <section class="workflow-step" id="install">
+      <div class="workflow-step-heading">
+        <p class="step-number" aria-label="Step 1"></p>
+        <h2>Install the selected interface.</h2>
+        <p>Each interface exposes the native stride-align algorithms. Database extensions are selected or built for the server version, platform, and SIMD level.</p>
+      </div>
+      <div class="workflow-stage">
+        <div class="example-language-control">
+          <label for="install-language">Interface</label>
+          <div class="example-language-picker"><select id="install-language" data-language-select><option value="python">Python</option><option value="r">R</option><option value="ruby">Ruby</option><option value="go">Go</option><option value="rust">Rust</option><option value="duckdb">DuckDB</option><option value="postgres">PostgreSQL</option><option value="memgraph">Memgraph</option></select></div>
+        </div>
+        <article class="language-panel" data-language-panel="python">
+          <header><span>Python</span><a href="README.html#getting-started">Installation guide ↗</a></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="install-python-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="install-python-code">python3 -m pip install stride-align</code></pre>
+          </div>
+          <a class="duckdb-download-link" href="https://distribution.goblinreactor.com/stride-align/python/" rel="noopener"><span>Download POWER8 and LoongArch Python wheels</span><b>→</b></a>
+          <p><strong>Architecture packages.</strong> Self-hosted CPython 3.12–3.14 wheels are available for POWER8 and LoongArch. Because PyPI does not index <code>linux_loongarch64</code> wheels, LoongArch users should <a href="README.html#loongarch-installation">identify old-world or new-world and install the matching v0.6.0 wheel</a> from the download page. Other platforms can use the command above.</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="r" hidden>
+          <header><span>R</span><a href="https://distribution.goblinreactor.com/stride-align/R/" rel="noopener">Package repository ↗</a></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="install-r-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="install-r-code">R -q -e 'install.packages(
+  "stridealign",
+  repos="https://distribution.goblinreactor.com/stride-align/R",
+  type="source"
+)'</code></pre>
+          </div>
+          <p>The hosted source package is the portable installation. The repository also identifies the narrower environments for which a binary package is available.</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="ruby" hidden>
+          <header><span>Ruby 2.6+ with C++20</span><a href="bindings/ruby/">Ruby gem guide ↗</a></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="install-ruby-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="install-ruby-code">gem install stride-align -v 0.6.0
+ruby -rstride_align -e 'puts StrideAlign.stride_backend'</code></pre>
+          </div>
+          <p>RubyGems installs a source gem, then compiles the portable CPU detector and the SIMD extensions supported by the host compiler. The package does not require Python or R at runtime.</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="go" hidden>
+          <header><span>Go 1.22+ with cgo</span><a href="bindings/go/">Go package guide ↗</a></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="install-go-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="install-go-code">mkdir stride-align-demo &amp;&amp; cd stride-align-demo
+go mod init example.com/stride-align-demo
+go get github.com/bitaskald/stride-align/bindings/go@main</code></pre>
+          </div>
+          <p>The normal Go package compiles the shared C++23 core from source through cgo. The portable build works without a tag; application builds can select native, AVX2, AVX-512, POWER8, or one of the three LoongArch profiles.</p>
+          <a class="duckdb-download-link" href="https://distribution.goblinreactor.com/stride-align/go/" rel="noopener"><span>No C++23 compiler? Use a precompiled backend</span><b>→</b></a>
+        </article>
+
+        <article class="language-panel" data-language-panel="rust" hidden>
+          <header><span>Rust 1.74+ with C++20</span><a href="bindings/rust/">Rust crate guide ↗</a></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="install-rust-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="install-rust-code">cargo add stride-align@0.6.1
+cargo run</code></pre>
+          </div>
+          <p>The source crate compiles and embeds separate portable and SIMD native libraries. On first use, only the portable detector runs before Rust dynamically loads a CPU-compatible backend; Python and R are not runtime dependencies.</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="duckdb" hidden>
+          <header><span>DuckDB SQL, orchestrated by Python</span><a href="https://distribution.goblinreactor.com/stride-align/duckdb/" rel="noopener">Extension packages ↗</a></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="install-duckdb-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="install-duckdb-code">python3 -m pip install duckdb==1.5.5
+
+# Download the extension matching DuckDB 1.5.5,
+# your platform, and your CPU package, then set:
+export STRIDE_ALIGN_DUCKDB_EXTENSION=/absolute/path/to/stride_align.0.6.0.duckdb_extension</code></pre>
+          </div>
+          <a class="duckdb-download-link" href="https://distribution.goblinreactor.com/stride-align/duckdb/" rel="noopener"><span>Download the DuckDB extension package</span><b>→</b></a>
+          <p>DuckDB extensions are tied to the DuckDB ABI. Choose generic, AVX2, AVX-512, or NEON from the package index rather than loading an ISA your machine does not support.</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="postgres" hidden>
+          <header><span>PostgreSQL 16–18, orchestrated by Python</span><a href="bindings/postgres/">PGXS build guide ↗</a></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="install-postgres-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="install-postgres-code">python3 -m pip install "psycopg[binary]&gt;=3.2"
+
+make -C bindings/postgres \
+  PG_CONFIG="$(command -v pg_config)" \
+  STRIDE_ALIGN_POSTGRES_SIMD=native
+sudo make -C bindings/postgres \
+  PG_CONFIG="$(command -v pg_config)" install
+
+psql "$STRIDE_ALIGN_POSTGRES_DSN" \
+  -c 'CREATE EXTENSION stride_align'</code></pre>
+          </div>
+          <p>The PGXS extension supports PostgreSQL 16, 17, and 18. Build once for each server major and choose a SIMD profile supported by that server machine.</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="memgraph" hidden>
+          <header><span>Memgraph, orchestrated by Python</span><a href="https://distribution.goblinreactor.com/stride-align/memgraph/" rel="noopener">Query-module packages ↗</a></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="install-memgraph-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="install-memgraph-code">python3 -m pip install "gqlalchemy&gt;=1.9"
+
+# Download the module matching Memgraph 3.10.1,
+# the server platform, and its CPU profile, then install it as:
+sudo install -m 0755 stride_align-0.6.0.so \
+  /usr/lib/memgraph/query_modules/stride_align.so
+
+export STRIDE_ALIGN_MEMGRAPH_HOST=127.0.0.1
+export STRIDE_ALIGN_MEMGRAPH_PORT=7687</code></pre>
+          </div>
+          <a class="duckdb-download-link" href="https://distribution.goblinreactor.com/stride-align/memgraph/" rel="noopener"><span>Download the Memgraph query module</span><b>→</b></a>
+          <p>Use the module matching the Memgraph process, not merely the client machine. Linux generic and AVX2 packages are runtime tested; the native macOS arm64 package targets macOS 13 or later.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="workflow-step" id="first-score">
+      <div class="workflow-step-heading">
+        <p class="step-number" aria-label="Step 2"></p>
+        <h2>Verify one pair.</h2>
+        <p>The strings differ in one of four code points, so normalized Levenshtein similarity is 3 ÷ 4 = 0.75.</p>
+      </div>
+      <div class="workflow-stage">
+        <div class="example-language-control">
+          <label for="trivial-language">Interface</label>
+          <div class="example-language-picker"><select id="trivial-language" data-language-select><option value="python">Python</option><option value="r">R</option><option value="ruby">Ruby</option><option value="go">Go</option><option value="rust">Rust</option><option value="duckdb">DuckDB</option><option value="postgres">PostgreSQL</option><option value="memgraph">Memgraph</option></select></div>
+        </div>
+        <article class="language-panel" data-language-panel="python">
+          <header><span>Save as trivial.py</span><code>python3 trivial.py</code></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="trivial-python-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="trivial-python-code">import stride_align as sa
+
+score = sa.levenshtein_normalized_score(
+    "你好世界",
+    "你好世间",
+)
+print(score)</code></pre>
+          </div>
+        </article>
+
+        <article class="language-panel" data-language-panel="r" hidden>
+          <header><span>Save as trivial.R</span><code>Rscript trivial.R</code></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="trivial-r-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="trivial-r-code">library(stridealign)
+
+score &lt;- levenshtein_normalized_score(
+    "你好世界",
+    "你好世间"
+)
+print(score)</code></pre>
+          </div>
+        </article>
+
+        <article class="language-panel" data-language-panel="ruby" hidden>
+          <header><span>Save as trivial.rb</span><code>ruby trivial.rb</code></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="trivial-ruby-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="trivial-ruby-code">require "stride_align"
+
+score = StrideAlign.levenshtein_normalized_score(
+  "你好世界",
+  "你好世间"
+)
+puts score</code></pre>
+          </div>
+        </article>
+
+        <article class="language-panel" data-language-panel="go" hidden>
+          <header><span>Save as main.go</span><code>go run .</code></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="trivial-go-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="trivial-go-code">package main
+
+import (
+    "fmt"
+    "log"
+
+    stridealign "github.com/bitaskald/stride-align/bindings/go"
+)
+
+func main() {
+    score, err := stridealign.LevenshteinNormalizedScore(
+        "你好世界",
+        "你好世间",
+    )
+    if err != nil {
+        log.Fatal(err)
+    }
+    fmt.Println(score)
+}</code></pre>
+          </div>
+        </article>
+
+        <article class="language-panel" data-language-panel="rust" hidden>
+          <header><span>Save as src/main.rs</span><code>cargo run</code></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="trivial-rust-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="trivial-rust-code">use stride_align as sa;
+
+fn main() -&gt; sa::Result&lt;()&gt; {
+    let score = sa::levenshtein_normalized_score(
+        "你好世界",
+        "你好世间",
+    )?;
+    println!("{score}");
+    Ok(())
+}</code></pre>
+          </div>
+        </article>
+
+        <article class="language-panel" data-language-panel="duckdb" hidden>
+          <header><span>Save as trivial_duckdb.py</span><code>python3 trivial_duckdb.py</code></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="trivial-duckdb-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="trivial-duckdb-code">import os
+import duckdb
+
+db = duckdb.connect(config={"allow_unsigned_extensions": "true"})
+extension = os.environ["STRIDE_ALIGN_DUCKDB_EXTENSION"].replace("'", "''")
+db.execute(f"LOAD '{extension}'")
+
+score = db.execute(
+    "SELECT stride_levenshtein_similarity(?, ?)",
+    ["你好世界", "你好世间"],
+).fetchone()[0]
+print(score)</code></pre>
+          </div>
+        </article>
+
+        <article class="language-panel" data-language-panel="postgres" hidden>
+          <header><span>Save as trivial_postgres.py</span><code>python3 trivial_postgres.py</code></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="trivial-postgres-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="trivial-postgres-code">import os
+import psycopg
+
+with psycopg.connect(os.environ["STRIDE_ALIGN_POSTGRES_DSN"]) as db:
+    score = db.execute(
+        "SELECT stride_levenshtein_similarity(%s, %s)",
+        ("你好世界", "你好世间"),
+    ).fetchone()[0]
+
+print(score)</code></pre>
+          </div>
+        </article>
+
+        <article class="language-panel" data-language-panel="memgraph" hidden>
+          <header><span>Save as trivial_memgraph.py</span><code>python3 trivial_memgraph.py</code></header>
+          <div class="research-code">
+            <button type="button" data-copy-source="trivial-memgraph-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="trivial-memgraph-code">import os
+from gqlalchemy import Memgraph
+
+db = Memgraph(
+    host=os.environ.get("STRIDE_ALIGN_MEMGRAPH_HOST", "127.0.0.1"),
+    port=int(os.environ.get("STRIDE_ALIGN_MEMGRAPH_PORT", "7687")),
+)
+score = next(db.execute_and_fetch(
+    """RETURN stride_align.levenshtein_similarity(
+        $query, $target
+    ) AS score""",
+    {"query": "你好世界", "target": "你好世间"},
+))["score"]
+
+print(score)</code></pre>
+          </div>
+        </article>
+
+        <div class="expected-result">
+          <span>Expected result</span>
+          <code>0.75</code>
+        </div>
+      </div>
+    </section>
+
+    <section class="workflow-step" id="bible-search">
+      <div class="workflow-step-heading">
+        <p class="step-number" aria-label="Step 3"></p>
+        <h2>Fuzzy-match a paraphrase against a corpus.</h2>
+        <p>An exact substring search fails because the query and target use different wording. This example scores one query against 31,102 records and returns the highest-scoring complete record.</p>
+        <aside class="corpus-note" aria-label="A note from the author about the example corpus">
+          <strong>A note from the author</strong>
+          <p>I apologize to anyone who finds the use of Christian scripture here exclusionary or offensive. I am not using religious texts to make a religious statement or push an agenda. This demonstration needs multiple large public-domain documents with the same meaning phrased differently, and Bible translations happen to fit that requirement freakishly well.</p>
+        </aside>
+      </div>
+      <div class="workflow-stage">
+        <div class="example-language-control">
+          <label for="bible-language">Interface</label>
+          <div class="example-language-picker"><select id="bible-language" data-language-select><option value="python">Python</option><option value="r">R</option><option value="ruby">Ruby</option><option value="go">Go</option><option value="rust">Rust</option><option value="duckdb">DuckDB</option><option value="postgres">PostgreSQL</option><option value="memgraph">Memgraph</option></select></div>
+        </div>
+        <article class="language-panel" data-language-panel="python">
+          <header><span>Python batch API</span><code>python3 bible.py</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="bible-python-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="bible-python-code">from pathlib import Path
+from urllib.request import urlretrieve
+
+import stride_align as sa
+
+corpus = Path("kjv.txt")
+if not corpus.exists():
+    urlretrieve("https://openbible.com/textfiles/kjv.txt", corpus)
+
+rows = [
+    line.split("\t", 1)
+    for line in corpus.read_text(encoding="utf-8-sig").splitlines()
+    if "\t" in line
+]
+references, verses = zip(*rows, strict=True)
+
+query = (
+    "The earth will mourn, and the heavens will lament from above. "
+    "For I have spoken, I have decided, and I have not regretted. "
+    "Neither will I be turned away from it."
+)
+scores = sa.needleman_wunsch_normalized_scores(
+    query.lower(),
+    [verse.lower() for verse in verses],
+)
+best = int(scores.argmax())
+
+print(f"{references[best]}\t{verses[best]}")
+print(f"score: {float(scores[best]):.6f}")</code></pre>
+          </div>
+          <p>One Python call scores the full target sequence. The prepared query is reused across the batch.</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="r" hidden>
+          <header><span>R batch API</span><code>Rscript bible.R</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="bible-r-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="bible-r-code">library(stridealign)
+
+corpus &lt;- "kjv.txt"
+if (!file.exists(corpus)) {
+    download.file(
+        "https://openbible.com/textfiles/kjv.txt",
+        corpus,
+        mode = "wb",
+        quiet = TRUE
+    )
+}
+
+lines &lt;- readLines(corpus, encoding = "UTF-8")
+rows &lt;- strsplit(
+    lines[grepl("\t", lines, fixed = TRUE)],
+    "\t",
+    fixed = TRUE
+)
+references &lt;- vapply(rows, `[[`, "", 1L)
+verses &lt;- vapply(rows, function(row) paste(row[-1L], collapse = "\t"), "")
+
+query &lt;- paste(
+    "The earth will mourn, and the heavens will lament from above.",
+    "For I have spoken, I have decided, and I have not regretted.",
+    "Neither will I be turned away from it."
+)
+scores &lt;- needleman_wunsch_normalized_scores(
+    tolower(query),
+    tolower(verses)
+)
+best &lt;- which.max(scores)
+
+cat(references[[best]], "\t", verses[[best]], "\n", sep = "")
+cat(sprintf("score: %.6f\n", scores[[best]]))</code></pre>
+          </div>
+          <p>R passes the complete character vector to the batch API and receives one score per verse.</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="ruby" hidden>
+          <header><span>Ruby batch API</span><code>ruby bible.rb</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="bible-ruby-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="bible-ruby-code">require "net/http"
+require "stride_align"
+require "uri"
+
+corpus = "kjv.txt"
+unless File.file?(corpus)
+  response = Net::HTTP.get_response(
+    URI("https://openbible.com/textfiles/kjv.txt")
+  )
+  response.value
+  File.binwrite(corpus, response.body)
+end
+
+lines = File.open(corpus, "r:bom|utf-8", &amp;:readlines)
+rows = lines.each_with_object([]) do |line, output|
+  reference, verse = line.chomp.split("\t", 2)
+  output &lt;&lt; [reference, verse] if verse &amp;&amp; !verse.empty?
+end
+references, verses = rows.transpose
+
+query = [
+  "The earth will mourn, and the heavens will lament from above.",
+  "For I have spoken, I have decided, and I have not regretted.",
+  "Neither will I be turned away from it."
+].join(" ")
+scores = StrideAlign.needleman_wunsch_normalized_scores(
+  query.downcase,
+  verses.map(&amp;:downcase)
+)
+best = scores.each_index.max_by { |index| scores[index] }
+
+puts "#{references[best]}\t#{verses[best]}"
+puts format("score: %.6f", scores[best])</code></pre>
+          </div>
+          <p>Ruby sends the complete target array through one batch call. The returned array stays in corpus order, so its zero-based position identifies the source record.</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="go" hidden>
+          <header><span>Go batch API</span><code>go run bible.go</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="bible-go-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="bible-go-code">package main
+
+import (
+    "bufio"
+    "errors"
+    "fmt"
+    "io"
+    "log"
+    "net/http"
+    "os"
+    "strings"
+
+    stridealign "github.com/bitaskald/stride-align/bindings/go"
+)
+
+func main() {
+    const corpus = "kjv.txt"
+    if _, err := os.Stat(corpus); errors.Is(err, os.ErrNotExist) {
+        response, err := http.Get(
+            "https://openbible.com/textfiles/kjv.txt",
+        )
+        if err != nil {
+            log.Fatal(err)
+        }
+        defer response.Body.Close()
+        file, err := os.Create(corpus)
+        if err != nil {
+            log.Fatal(err)
+        }
+        if _, err = io.Copy(file, response.Body); err != nil {
+            log.Fatal(err)
+        }
+        if err = file.Close(); err != nil {
+            log.Fatal(err)
+        }
+    } else if err != nil {
+        log.Fatal(err)
+    }
+
+    file, err := os.Open(corpus)
+    if err != nil {
+        log.Fatal(err)
+    }
+    defer file.Close()
+    var references, verses []string
+    scanner := bufio.NewScanner(file)
+    for scanner.Scan() {
+        line := strings.TrimPrefix(scanner.Text(), "\ufeff")
+        reference, verse, ok := strings.Cut(line, "\t")
+        if ok {
+            references = append(references, reference)
+            verses = append(verses, verse)
+        }
+    }
+    if err := scanner.Err(); err != nil {
+        log.Fatal(err)
+    }
+
+    normalized := make([]string, len(verses))
+    for index, verse := range verses {
+        normalized[index] = strings.ToLower(verse)
+    }
+    query := strings.Join([]string{
+        "The earth will mourn, and the heavens will lament from above.",
+        "For I have spoken, I have decided, and I have not regretted.",
+        "Neither will I be turned away from it.",
+    }, " ")
+    scores, err := stridealign.NeedlemanWunschNormalizedScores(
+        strings.ToLower(query), normalized, nil,
+    )
+    if err != nil || len(scores) == 0 {
+        log.Fatal("could not score corpus: ", err)
+    }
+    best := 0
+    for index := 1; index &lt; len(scores); index++ {
+        if scores[index] &gt; scores[best] {
+            best = index
+        }
+    }
+    fmt.Printf(
+        "%s\t%s\nscore: %.6f\n",
+        references[best], verses[best], scores[best],
+    )
+}</code></pre>
+          </div>
+          <p>Go flattens the complete verse slice and enters the C++ batch scorer once. The result slice stays in corpus order, so its zero-based index identifies the source record directly.</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="rust" hidden>
+          <header><span>Rust batch API</span><code>cargo run</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="bible-rust-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="bible-rust-code">use std::{cmp::Ordering, fs, path::Path, process::Command};
+use stride_align as sa;
+
+fn main() -&gt; sa::Result&lt;()&gt; {
+    let corpus = Path::new("kjv.txt");
+    if !corpus.exists() {
+        let status = Command::new("curl").args([
+            "-fsSL",
+            "https://openbible.com/textfiles/kjv.txt",
+            "-o",
+            "kjv.txt",
+        ]).status()?;
+        if !status.success() {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::Other, "download failed"
+            ).into());
+        }
+    }
+
+    let text = fs::read_to_string(corpus)?;
+    let rows: Vec&lt;(&amp;str, &amp;str)&gt; = text
+        .trim_start_matches('\u{feff}')
+        .lines()
+        .filter_map(|line| line.split_once('\t'))
+        .collect();
+    let references: Vec&lt;&amp;str&gt; = rows.iter().map(|row| row.0).collect();
+    let verses: Vec&lt;String&gt; = rows.iter().map(|row| row.1.to_lowercase()).collect();
+
+    let query = [
+        "The earth will mourn, and the heavens will lament from above.",
+        "For I have spoken, I have decided, and I have not regretted.",
+        "Neither will I be turned away from it.",
+    ].join(" ").to_lowercase();
+    let scores = sa::needleman_wunsch_normalized_scores(&amp;query, &amp;verses, None)?;
+    let best = scores.iter().enumerate().max_by(|left, right| {
+        left.1.partial_cmp(right.1).unwrap_or(Ordering::Equal)
+    }).expect("the corpus is not empty").0;
+
+    println!("{}\t{}", references[best], rows[best].1);
+    println!("score: {:.6}", scores[best]);
+    Ok(())
+}</code></pre>
+          </div>
+          <p>Rust sends the complete verse vector through one native batch call. The returned vector remains in corpus order, so its zero-based position identifies the source record.</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="duckdb" hidden>
+          <header><span>Save as bible_duckdb.py</span><code>python3 bible_duckdb.py</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="bible-duckdb-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="bible-duckdb-code">import os
+from pathlib import Path
+from urllib.request import urlretrieve
+
+import duckdb
+
+corpus = Path("kjv.txt")
+if not corpus.exists():
+    urlretrieve("https://openbible.com/textfiles/kjv.txt", corpus)
+
+db = duckdb.connect(config={"allow_unsigned_extensions": "true"})
+extension = os.environ["STRIDE_ALIGN_DUCKDB_EXTENSION"].replace("'", "''")
+db.execute(f"LOAD '{extension}'")
+
+db.execute(
+    """
+    CREATE OR REPLACE TABLE demo_bible AS
+    SELECT trim(reference) AS reference, trim(verse) AS verse
+    FROM read_csv(
+        ?,
+        delim = '\t',
+        header = false,
+        skip = 2,
+        columns = {'reference': 'VARCHAR', 'verse': 'VARCHAR'},
+        quote = '',
+        escape = ''
+    )
+    WHERE reference IS NOT NULL
+      AND verse IS NOT NULL
+      AND trim(verse) != ''
+    """,
+    [str(corpus.resolve())],
+)
+
+query = (
+    "The earth will mourn, and the heavens will lament from above. "
+    "For I have spoken, I have decided, and I have not regretted. "
+    "Neither will I be turned away from it."
+)
+
+reference, verse, score = db.execute(
+    """
+    WITH corpus AS (
+        SELECT
+            list(reference ORDER BY reference, verse) AS reference_values,
+            list(verse ORDER BY reference, verse) AS verse_values,
+            list(lower(verse) ORDER BY reference, verse) AS normalized_verses
+        FROM demo_bible
+    ), matched AS (
+        SELECT
+            reference_values,
+            verse_values,
+            stride_extract_best(
+                lower(?),
+                normalized_verses,
+                'needleman_wunsch_normalized'
+            ) AS best_match
+        FROM corpus
+    )
+    SELECT
+        reference_values[cast(best_match.index AS BIGINT) + 1] AS reference,
+        verse_values[cast(best_match.index AS BIGINT) + 1] AS verse,
+        best_match.score AS score
+    FROM matched
+    """,
+    [query],
+).fetchone()
+
+print(f"{reference}\t{verse}")
+print(f"score: {score:.6f}")</code></pre>
+          </div>
+          <p>The Python orchestration has the same cache-if-present behavior as the Python example, but loads the corpus into DuckDB. SQL forms one ordered candidate list, then <code>stride_extract_best</code> runs stride-align's optimized Needleman–Wunsch batch and top-one path.</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="postgres" hidden>
+          <header><span>Save as bible_postgres.py</span><code>python3 bible_postgres.py</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="bible-postgres-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="bible-postgres-code">import os
+from pathlib import Path
+from urllib.request import urlretrieve
+
+import psycopg
+
+corpus = Path("kjv.txt")
+if not corpus.exists():
+    urlretrieve("https://openbible.com/textfiles/kjv.txt", corpus)
+
+rows = [
+    (reference.strip(), verse.strip())
+    for line in corpus.read_text(encoding="utf-8-sig").splitlines()
+    if "\t" in line
+    for reference, verse in [line.split("\t", 1)]
+    if verse.strip()
+]
+query = (
+    "The earth will mourn, and the heavens will lament from above. "
+    "For I have spoken, I have decided, and I have not regretted. "
+    "Neither will I be turned away from it."
+)
+
+with psycopg.connect(os.environ["STRIDE_ALIGN_POSTGRES_DSN"]) as db:
+    db.execute(
+        "CREATE TEMP TABLE demo_bible "
+        "(reference text, verse text) ON COMMIT DROP"
+    )
+    with db.cursor().copy(
+        "COPY demo_bible (reference, verse) FROM STDIN"
+    ) as copy:
+        for row in rows:
+            copy.write_row(row)
+
+    reference, verse, score = db.execute(
+        """
+        WITH corpus AS (
+            SELECT
+                array_agg(reference ORDER BY reference, verse) AS references,
+                array_agg(verse ORDER BY reference, verse) AS verses,
+                array_agg(lower(verse) ORDER BY reference, verse) AS normalized
+            FROM demo_bible
+        ), matched AS (
+            SELECT references, verses, stride_extract_best(
+                lower(%s), normalized, 'needleman_wunsch_normalized'
+            ) AS best_match
+            FROM corpus
+        )
+        SELECT
+            references[((best_match-&gt;&gt;'index')::integer) + 1],
+            verses[((best_match-&gt;&gt;'index')::integer) + 1],
+            (best_match-&gt;&gt;'score')::double precision
+        FROM matched
+        """,
+        (query,),
+    ).fetchone()
+
+print(f"{reference}\t{verse}")
+print(f"score: {score:.6f}")</code></pre>
+          </div>
+          <p>Python uses PostgreSQL's COPY protocol to load the corpus. One ordered <code>text[]</code> then enters <code>stride_extract_best</code>, preserving stride-align's optimized batch and top-one path inside the server.</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="memgraph" hidden>
+          <header><span>Save as bible_memgraph.py</span><code>python3 bible_memgraph.py</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="bible-memgraph-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="bible-memgraph-code">import os
+from pathlib import Path
+from urllib.request import urlretrieve
+
+from gqlalchemy import Memgraph
+
+corpus = Path("kjv.txt")
+if not corpus.exists():
+    urlretrieve("https://openbible.com/textfiles/kjv.txt", corpus)
+
+rows = [
+    {"reference": reference.strip(), "verse": verse.strip()}
+    for line in corpus.read_text(encoding="utf-8-sig").splitlines()
+    if "\t" in line
+    for reference, verse in [line.split("\t", 1)]
+    if verse.strip()
+]
+query = (
+    "The earth will mourn, and the heavens will lament from above. "
+    "For I have spoken, I have decided, and I have not regretted. "
+    "Neither will I be turned away from it."
+)
+
+db = Memgraph(
+    host=os.environ.get("STRIDE_ALIGN_MEMGRAPH_HOST", "127.0.0.1"),
+    port=int(os.environ.get("STRIDE_ALIGN_MEMGRAPH_PORT", "7687")),
+)
+db.execute("MATCH (v:StrideAlignDemoVerse) DETACH DELETE v")
+for offset in range(0, len(rows), 1000):
+    db.execute(
+        """UNWIND $rows AS row
+        CREATE (:StrideAlignDemoVerse {
+            reference: row.reference,
+            verse: row.verse,
+            normalized: toLower(row.verse)
+        })""",
+        {"rows": rows[offset : offset + 1000]},
+    )
+
+best = next(db.execute_and_fetch(
+    """MATCH (verse:StrideAlignDemoVerse)
+    WITH verse,
+         stride_align.needleman_wunsch_normalized_score(
+             $query, verse.normalized
+         ) AS score
+    RETURN verse.reference AS reference, verse.verse AS verse, score
+    ORDER BY score DESC, reference, verse
+    LIMIT 1""",
+    {"query": query.lower()},
+))
+
+print(f"{best['reference']}\t{best['verse']}")
+print(f"score: {best['score']:.6f}")</code></pre>
+          </div>
+          <p>Python loads corpus nodes in bounded chunks, then submits one Cypher query. Memgraph applies the scalar scorer across its record stream and performs ordering and top-one selection inside the database.</p>
+        </article>
+
+        <div class="experiment-result">
+          <span>Observed top-ranked record</span>
+          <dl>
+            <div><dt>Reference</dt><dd>Jeremiah 4:28</dd></div>
+            <div><dt>Rank</dt><dd>1 of 31,102</dd></div>
+            <div><dt>Score</dt><dd>0.419643</dd></div>
+            <div><dt>Metric</dt><dd>Normalized Needleman–Wunsch</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="workflow-step" id="spell-checker">
+      <div class="workflow-step-heading">
+        <p class="step-number" aria-label="Step 4"></p>
+        <h2>Apply the same operation to a spell checker.</h2>
+        <p>This intentionally small example ignores punctuation, frequency, context, and proper nouns. Its purpose is to show one token compared with an entire dictionary through a native batch path or database record stream.</p>
+      </div>
+      <div class="workflow-stage">
+        <div class="example-language-control">
+          <label for="spell-language">Interface</label>
+          <div class="example-language-picker"><select id="spell-language" data-language-select><option value="python">Python</option><option value="r">R</option><option value="ruby">Ruby</option><option value="go">Go</option><option value="rust">Rust</option><option value="duckdb">DuckDB</option><option value="postgres">PostgreSQL</option><option value="memgraph">Memgraph</option></select></div>
+        </div>
+        <article class="language-panel" data-language-panel="python">
+          <header><span>Python batch API</span><code>printf '...' | python3 spell.py</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="spell-python-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="spell-python-code">import sys
+from pathlib import Path
+
+import stride_align as sa
+
+paths = [
+    Path("/usr/share/dict/words"),
+    Path("/usr/dict/words"),
+    Path("/var/lib/dict/words"),
+    Path("/etc/dictionaries-common/words"),
+]
+dictionary_path = next(path for path in paths if path.is_file())
+words = list(dict.fromkeys(
+    word.strip().lower()
+    for word in dictionary_path.read_text(errors="ignore").splitlines()
+    if word.strip()
+))
+
+def correct(token):
+    scores = sa.needleman_wunsch_normalized_scores(token, words)
+    return words[int(scores.argmax())]
+
+tokens = sys.stdin.readline().lower().split()
+print(" ".join(correct(token) for token in tokens))</code></pre>
+          </div>
+          <p>Each token produces one batch call across the dictionary; the scoring loop stays in the native library.</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="r" hidden>
+          <header><span>R batch API</span><code>printf '...' | Rscript spell.R</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="spell-r-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="spell-r-code">library(stridealign)
+
+paths &lt;- c(
+    "/usr/share/dict/words",
+    "/usr/dict/words",
+    "/var/lib/dict/words",
+    "/etc/dictionaries-common/words"
+)
+dictionary_path &lt;- paths[file.exists(paths)][[1L]]
+words &lt;- unique(tolower(readLines(dictionary_path, warn = FALSE)))
+words &lt;- words[nzchar(words)]
+
+correct &lt;- function(token) {
+    scores &lt;- needleman_wunsch_normalized_scores(token, words)
+    words[[which.max(scores)]]
+}
+
+line &lt;- readLines("stdin", n = 1L, warn = FALSE)
+tokens &lt;- strsplit(tolower(line), "\\s+")[[1L]]
+cat(paste(vapply(tokens, correct, ""), collapse = " "), "\n")</code></pre>
+          </div>
+          <p>Each token is scalar, while the candidate dictionary is one R character vector passed to the batch API.</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="ruby" hidden>
+          <header><span>Ruby bounded best-match API</span><code>printf '...' | ruby spell.rb</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="spell-ruby-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="spell-ruby-code">require "stride_align"
+
+paths = [
+  "/usr/share/dict/words",
+  "/usr/dict/words",
+  "/var/lib/dict/words",
+  "/etc/dictionaries-common/words"
+]
+dictionary_path = paths.find { |path| File.file?(path) }
+abort "no system dictionary found" unless dictionary_path
+
+words = File.readlines(dictionary_path)
+            .map { |word| word.strip.downcase }
+            .reject(&amp;:empty?)
+            .uniq
+
+tokens = $stdin.gets.to_s.downcase.split
+corrected = tokens.map do |token|
+  StrideAlign.extract_best(
+    token,
+    words,
+    StrideAlign::Scorer::NEEDLEMAN_WUNSCH_NORMALIZED
+  ).fetch(:target)
+end
+puts corrected.join(" ")</code></pre>
+          </div>
+          <p>Each token enters Ruby's native best-match facade with the complete dictionary array and returns one hash with the zero-based source index and target.</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="go" hidden>
+          <header><span>Go batch API</span><code>printf '...' | go run spell.go</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="spell-go-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="spell-go-code">package main
+
+import (
+    "bufio"
+    "fmt"
+    "log"
+    "os"
+    "strings"
+
+    stridealign "github.com/bitaskald/stride-align/bindings/go"
+)
+
+func main() {
+    paths := []string{
+        "/usr/share/dict/words",
+        "/usr/dict/words",
+        "/var/lib/dict/words",
+        "/etc/dictionaries-common/words",
+    }
+    var dictionary *os.File
+    for _, path := range paths {
+        file, err := os.Open(path)
+        if err == nil {
+            dictionary = file
+            break
+        }
+    }
+    if dictionary == nil {
+        log.Fatal("no system dictionary found")
+    }
+    defer dictionary.Close()
+
+    seen := make(map[string]struct{})
+    var words []string
+    scanner := bufio.NewScanner(dictionary)
+    for scanner.Scan() {
+        word := strings.ToLower(strings.TrimSpace(scanner.Text()))
+        if _, exists := seen[word]; word != "" &amp;&amp; !exists {
+            seen[word] = struct{}{}
+            words = append(words, word)
+        }
+    }
+    if err := scanner.Err(); err != nil {
+        log.Fatal(err)
+    }
+
+    input := bufio.NewScanner(os.Stdin)
+    if !input.Scan() {
+        return
+    }
+    tokens := strings.Fields(strings.ToLower(input.Text()))
+    corrected := make([]string, len(tokens))
+    for index, token := range tokens {
+        match, ok, err := stridealign.Best(
+            token,
+            words,
+            stridealign.ScorerNeedlemanWunschNormalized,
+            nil,
+        )
+        if err != nil || !ok {
+            log.Fatal("could not match token: ", err)
+        }
+        corrected[index] = match.Target
+    }
+    fmt.Println(strings.Join(corrected, " "))
+}</code></pre>
+          </div>
+          <p>Each token enters stride-align's bounded native top-one path with the complete dictionary slice; Go does not materialize or sort a full score vector.</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="rust" hidden>
+          <header><span>Rust bounded best-match API</span><code>printf '...' | cargo run</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="spell-rust-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="spell-rust-code">use std::{collections::HashSet, fs, io, path::Path};
+use stride_align::{self as sa, Scorer};
+
+fn main() -&gt; sa::Result&lt;()&gt; {
+    let paths = [
+        "/usr/share/dict/words",
+        "/usr/dict/words",
+        "/var/lib/dict/words",
+        "/etc/dictionaries-common/words",
+    ];
+    let dictionary = paths.iter().map(Path::new).find(|path| path.is_file())
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no system dictionary"))?;
+    let mut seen = HashSet::new();
+    let words: Vec&lt;String&gt; = fs::read_to_string(dictionary)?.lines()
+        .map(|word| word.trim().to_lowercase())
+        .filter(|word| !word.is_empty() &amp;&amp; seen.insert(word.clone()))
+        .collect();
+
+    let mut line = String::new();
+    io::stdin().read_line(&amp;mut line)?;
+    let corrected: Vec&lt;String&gt; = line.to_lowercase().split_whitespace()
+        .map(|token| {
+            sa::best(token, &amp;words, Scorer::NeedlemanWunschNormalized, None)
+                .map(|matched| matched.map(|value| value.target).unwrap_or_default())
+        })
+        .collect::&lt;sa::Result&lt;_&gt;&gt;()?;
+    println!("{}", corrected.join(" "));
+    Ok(())
+}</code></pre>
+          </div>
+          <p>Each token enters Rust's bounded native top-one path with the complete dictionary vector and returns a typed match record without materializing a full score vector.</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="duckdb" hidden>
+          <header><span>Save as spell_duckdb.py</span><code>printf '...' | python3 spell_duckdb.py</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="spell-duckdb-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="spell-duckdb-code">import os
+import sys
+from pathlib import Path
+
+import duckdb
+
+paths = [
+    Path("/usr/share/dict/words"),
+    Path("/usr/dict/words"),
+    Path("/var/lib/dict/words"),
+    Path("/etc/dictionaries-common/words"),
+]
+dictionary_path = next((path for path in paths if path.is_file()), None)
+if dictionary_path is None:
+    raise FileNotFoundError("no system dictionary found")
+
+db = duckdb.connect(config={"allow_unsigned_extensions": "true"})
+extension = os.environ["STRIDE_ALIGN_DUCKDB_EXTENSION"].replace("'", "''")
+db.execute(f"LOAD '{extension}'")
+
+db.execute(
+    """
+    CREATE OR REPLACE TABLE demo_dictionary AS
+    SELECT DISTINCT lower(trim(word)) AS word
+    FROM read_csv(
+        ?,
+        delim = '\x1f',
+        header = false,
+        columns = {'word': 'VARCHAR'},
+        quote = '',
+        escape = ''
+    )
+    WHERE word IS NOT NULL AND trim(word) != ''
+    """,
+    [str(dictionary_path.resolve())],
+)
+
+line = sys.stdin.readline()
+corrected = db.execute(
+    """
+    WITH dictionary AS (
+        SELECT list(word ORDER BY word) AS words
+        FROM demo_dictionary
+    ), input_tokens AS (
+        SELECT position, token
+        FROM unnest(string_split(lower(?), ' '))
+             WITH ORDINALITY AS tokens(token, position)
+        WHERE token != ''
+    ), matched AS (
+        SELECT
+            position,
+            stride_extract_best(
+                token,
+                words,
+                'needleman_wunsch_normalized'
+            ) AS best_match
+        FROM input_tokens
+        CROSS JOIN dictionary
+    )
+    SELECT coalesce(
+        string_agg(best_match.target, ' ' ORDER BY position),
+        ''
+    )
+    FROM matched
+    """,
+    [line],
+).fetchone()[0]
+
+print(corrected)</code></pre>
+          </div>
+          <p>Python finds the dictionary, sideloads the extension, and submits one query. DuckDB owns tokenization and reconstruction; each token is matched through stride-align's one-to-many top-one operation.</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="postgres" hidden>
+          <header><span>Save as spell_postgres.py</span><code>printf '...' | python3 spell_postgres.py</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="spell-postgres-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="spell-postgres-code">import os
+import sys
+from pathlib import Path
+
+import psycopg
+
+paths = [
+    Path("/usr/share/dict/words"),
+    Path("/usr/dict/words"),
+    Path("/var/lib/dict/words"),
+    Path("/etc/dictionaries-common/words"),
+]
+dictionary_path = next((path for path in paths if path.is_file()), None)
+if dictionary_path is None:
+    raise FileNotFoundError("no system dictionary found")
+
+words = sorted({
+    word.strip().lower()
+    for word in dictionary_path.read_text(errors="ignore").splitlines()
+    if word.strip()
+})
+tokens = sys.stdin.readline().lower().split()
+
+with psycopg.connect(os.environ["STRIDE_ALIGN_POSTGRES_DSN"]) as db:
+    db.execute(
+        "CREATE TEMP TABLE demo_dictionary (word text) ON COMMIT DROP"
+    )
+    with db.cursor().copy(
+        "COPY demo_dictionary (word) FROM STDIN"
+    ) as copy:
+        for word in words:
+            copy.write_row((word,))
+
+    corrected = db.execute(
+        """
+        WITH dictionary AS (
+            SELECT array_agg(word ORDER BY word) AS words
+            FROM demo_dictionary
+        ), input_tokens AS (
+            SELECT token, position
+            FROM unnest(%s::text[]) WITH ORDINALITY AS input(token, position)
+        ), matched AS (
+            SELECT position, stride_extract_best(
+                token, words, 'needleman_wunsch_normalized'
+            ) AS best_match
+            FROM input_tokens
+            CROSS JOIN dictionary
+        )
+        SELECT coalesce(
+            string_agg(best_match-&gt;&gt;'target', ' ' ORDER BY position),
+            ''
+        )
+        FROM matched
+        """,
+        (tokens,),
+    ).fetchone()[0]
+
+print(corrected)</code></pre>
+          </div>
+          <p>Python loads the dictionary through COPY and submits the token list once. PostgreSQL applies stride-align's native one-to-many top-one operation to each token and reconstructs the sentence in SQL.</p>
+        </article>
+
+        <article class="language-panel" data-language-panel="memgraph" hidden>
+          <header><span>Save as spell_memgraph.py</span><code>printf '...' | python3 spell_memgraph.py</code></header>
+          <div class="research-code research-code-tall">
+            <button type="button" data-copy-source="spell-memgraph-code"><span class="copy-default">Copy</span><span class="copy-success">Copied</span></button>
+            <pre><code id="spell-memgraph-code">import os
+import sys
+from pathlib import Path
+
+from gqlalchemy import Memgraph
+
+paths = [
+    Path("/usr/share/dict/words"),
+    Path("/usr/dict/words"),
+    Path("/var/lib/dict/words"),
+    Path("/etc/dictionaries-common/words"),
+]
+dictionary_path = next((path for path in paths if path.is_file()), None)
+if dictionary_path is None:
+    raise FileNotFoundError("no system dictionary found")
+
+words = sorted({
+    word.strip().lower()
+    for word in dictionary_path.read_text(errors="ignore").splitlines()
+    if word.strip()
+})
+tokens = sys.stdin.readline().lower().split()
+
+db = Memgraph(
+    host=os.environ.get("STRIDE_ALIGN_MEMGRAPH_HOST", "127.0.0.1"),
+    port=int(os.environ.get("STRIDE_ALIGN_MEMGRAPH_PORT", "7687")),
+)
+db.execute("MATCH (w:StrideAlignDemoWord) DETACH DELETE w")
+for offset in range(0, len(words), 1000):
+    db.execute(
+        """UNWIND $words AS word
+        CREATE (:StrideAlignDemoWord {value: word})""",
+        {"words": words[offset : offset + 1000]},
+    )
+
+rows = db.execute_and_fetch(
+    """UNWIND range(0, size($tokens) - 1) AS position
+    MATCH (word:StrideAlignDemoWord)
+    WITH position, word.value AS candidate,
+         stride_align.needleman_wunsch_normalized_score(
+             $tokens[position], word.value
+         ) AS score
+    ORDER BY position, score DESC, candidate
+    WITH position, collect(candidate)[0] AS correction
+    RETURN position, correction
+    ORDER BY position""",
+    {"tokens": tokens},
+)
+
+print(" ".join(row["correction"] for row in rows))</code></pre>
+          </div>
+          <p>Python loads dictionary nodes in bounded chunks and submits the token list once. Memgraph expands candidates as Cypher rows, calls the scalar scorer on those rows, and performs per-token ranking inside the query.</p>
+        </article>
+
+        <div class="expected-result expected-result-block spell-result">
+          <span>Example</span>
+          <p><strong>Input</strong> this is a demonstrtion of a spell checker</p>
+          <p><strong>Output</strong> this is a demonstration of a spell checker</p>
+        </div>
+      </div>
+    </section>
+    </div>
+
+    <section class="research-next" aria-labelledby="next-title">
+      <div>
+        <p class="research-label">Reference</p>
+        <h2 id="next-title">Use one API across all eight interfaces.</h2>
+      </div>
+      <nav aria-label="API documentation">
+        <a href="docs/api/index.html"><span>API</span><strong>Every algorithm in Python, R, Ruby, Go, Rust, DuckDB, PostgreSQL, and Memgraph</strong><i>→</i></a>
+      </nav>
+    </section>
+  </main>
+
+  <footer class="research-footer">
+    <div>
+      <strong>stride-align 0.6.1</strong>
+      <span>Apache-2.0 · Python · R · Ruby · Go · Rust · DuckDB · PostgreSQL · Memgraph</span>
+    </div>
+    <nav aria-label="Footer links">
+      <a href="BENCHMARK.html">Benchmarks</a>
+      <a href="CHANGELOG.html">Changelog</a>
+      <a href="https://github.com/bitaskald/stride-align" rel="noopener">Source ↗</a>
+      <a href="https://goblinreactor.com" rel="noopener">Goblin Reactor ↗</a>
+    </nav>
+  </footer>
+
+  <script>
+    document.querySelectorAll('[data-copy-source]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var source = document.getElementById(button.getAttribute('data-copy-source'));
+        if (!source) return;
+        var value = source.textContent.trim();
+        var copied = function () {
+          button.classList.add('is-copied');
+          window.setTimeout(function () { button.classList.remove('is-copied'); }, 1800);
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(value).then(copied);
+          return;
+        }
+        var input = document.createElement('textarea');
+        input.value = value;
+        input.setAttribute('readonly', '');
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        input.remove();
+        copied();
+      });
+    });
+
+  </script>
+  <script src="language-switch.js"></script>
+</body>
+</html>
